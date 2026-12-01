@@ -23,7 +23,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-u
 .num,.t{font-family:"Chakra Petch",Inter,sans-serif;font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit;cursor:pointer}
 header{border-bottom:1px solid var(--line);padding-block:14px}
-header .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header .wrap{display:grid;gap:12px}
+.hrow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
 .brand{font:700 20px "Chakra Petch",sans-serif;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:10px}
 .brand i{width:12px;height:12px;border-radius:3px;background:var(--green);box-shadow:8px 8px 0 -2px var(--gold)}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -111,31 +112,57 @@ footer p{margin:0 0 6px}
 .toast{position:fixed;z-index:11;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--win);color:var(--wink);border:1px solid var(--winline);border-radius:10px;padding:12px 16px;font-size:15px;box-shadow:0 10px 30px rgb(0 0 0 / .3);max-width:calc(100vw - 32px)}
 .toast b{font:600 18px "Chakra Petch",sans-serif}
 .toast .g{color:var(--wgreen)}.toast .r{color:#ff5c5c}.toast .o{color:var(--wgold)}
+.ghost{background:none;border:1px solid var(--winline);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;color:#ff5c5c;min-height:36px;margin:12px 0 6px}
+.ghost:hover{border-color:#ff5c5c}
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgb(0 0 0 / .55);padding:16px}
+.box{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:440px;width:100%;box-shadow:0 20px 60px rgb(0 0 0 / .4)}
+.box h2{margin-bottom:8px}
+.box p{margin:0 0 16px;color:var(--ink2);font-size:15px}
+.box p b{color:var(--ink)}
+.box input{width:100%;font:600 18px "Chakra Petch",sans-serif;letter-spacing:.12em;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-bottom:16px}
+.btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 16px;font-weight:600;min-height:42px}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.link{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}
+a{color:var(--blue)}
+.wiki .st{display:none}
+.gap{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.gap i{display:block;height:8px;border-radius:0 3px 3px 0;background:var(--red)}
+.tips{margin:12px 0 0;padding-left:20px;font-size:15px}
+.tips li{margin:0 0 10px}
+.src{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
 @media(max-width:1000px){.hero{grid-template-columns:1fr}.g3{grid-template-columns:1fr}}
 @media(max-width:760px){.g2{grid-template-columns:1fr}.brand{width:100%}}
+@media(max-width:600px){.gap i{display:none}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.hm{display:none}.lb i{display:none}.fig{min-height:280px}}
 </style>
 
 <header><div class="wrap">
-  <div class="brand"><i></i>Stats LiveSplit <span class="pill" id="pill" hidden><i></i><span id="pillT"></span></span></div>
-  <div class="ctl">
+  <div class="hrow">
+    <div class="brand"><i></i>Stats LiveSplit <span class="pill" id="pill" hidden><i></i><span id="pillT"></span></span></div>
+    <span class="seg" id="view"><button data-v="stats" aria-pressed="true" data-i="vStats"></button><button data-v="wiki" aria-pressed="false" data-i="vWiki"></button></span>
+    <span class="seg lang" id="lang"><button data-v="en">EN</button><button data-v="fr">FR</button></span>
+    <label class="open" for="file" data-i="open"></label>
+    <input type="file" id="file" accept=".lss,.xml" multiple hidden>
+  </div>
+  <div class="hrow">
     <select id="fileSel" hidden></select>
     <span class="seg" id="method"><button data-v="real" aria-pressed="true">Real Time</button><button data-v="game" aria-pressed="false">Game Time</button></span>
+    <div class="ctl st"><span class="lbl" data-i="period"></span>
+      <span class="seg" id="period"><button data-v="all" aria-pressed="true" data-i="pAll"></button><button data-v="365" data-i="p365"></button><button data-v="90" data-i="p90"></button><button data-v="30" data-i="p30"></button><button data-v="7" data-i="p7"></button></span>
+    </div>
+    <div class="ctl st"><span class="lbl" data-i="avgOver"></span>
+      <span class="seg" id="win"><button data-v="5">5</button><button data-v="10" aria-pressed="true">10</button><button data-v="20">20</button><button data-v="50">50</button></span>
+    </div>
   </div>
-  <div class="ctl"><span class="lbl" data-i="period"></span>
-    <span class="seg" id="period"><button data-v="all" aria-pressed="true" data-i="pAll"></button><button data-v="365" data-i="p365"></button><button data-v="90" data-i="p90"></button><button data-v="30" data-i="p30"></button><button data-v="7" data-i="p7"></button></span>
-  </div>
-  <div class="ctl"><span class="lbl" data-i="avgOver"></span>
-    <span class="seg" id="win"><button data-v="5">5</button><button data-v="10" aria-pressed="true">10</button><button data-v="20">20</button><button data-v="50">50</button></span>
-  </div>
-  <span class="seg lang" id="lang"><button data-v="en">EN</button><button data-v="fr">FR</button></span>
-  <label class="open" for="file" data-i="open"></label>
-  <input type="file" id="file" accept=".lss,.xml" multiple hidden>
 </div></header>
 
 <main class="wrap">
   <p class="note" id="note" hidden></p>
+  <p class="note" id="resetNote" hidden></p>
 
+  <div id="statsView">
   <section class="hero">
     <div class="timer">
       <div class="g" id="tGame"></div>
@@ -143,6 +170,7 @@ footer p{margin:0 0 6px}
       <div class="big" id="tPb"></div>
       <div class="bigl" id="tPbL"></div>
       <div class="rows" id="tRows"></div>
+      <button class="ghost" id="resetBtn" data-i="resetBtn"></button>
     </div>
     <div class="card">
       <h1 id="head"></h1>
@@ -192,9 +220,44 @@ footer p{margin:0 0 6px}
       <div class="scroll"><table id="rank"></table></div>
     </section>
   </div>
+  </div>
+
+  <div id="wikiView" hidden>
+  <section class="hero">
+    <div class="timer">
+      <div class="g">Celeste</div>
+      <div class="c"><span data-i="wAnyLabel"></span><span id="wAnyDate"></span></div>
+      <div class="big" id="wAny"></div>
+      <div class="bigl" id="wAnyBy"></div>
+      <div class="rows" id="wAnyRows"></div>
+    </div>
+    <div class="card">
+      <h1 id="wHead"></h1>
+      <p class="sub" id="wSub"></p>
+      <div class="scroll"><table id="wLevels"></table></div>
+      <div class="src"><span class="sub" id="wSrc" style="margin:0"></span><button class="btn" id="wRefresh" data-i="wRefresh"></button></div>
+    </div>
+  </section>
+  <div class="g3">
+    <section class="card">
+      <h2 data-i="wFgH"></h2>
+      <p class="sub" data-i="wFgSub"></p>
+      <div class="scroll"><table id="wFg"></table></div>
+    </section>
+    <section class="card">
+      <h2 data-i="wTipsH"></h2>
+      <ul class="tips" id="wTips"></ul>
+    </section>
+  </div>
+  </div>
 </main>
 <footer class="wrap"><p data-i="foot"></p><p id="liveHint" data-i="liveHint"></p></footer>
 <div class="toast" id="toast" hidden></div>
+<div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mH">
+  <h2 id="mH"></h2><p id="mP"></p>
+  <input id="mIn" autocomplete="off" spellcheck="false" hidden>
+  <div class="btns"><button class="btn" id="mNo"></button><button class="btn danger" id="mYes"></button></div>
+</div></div>
 <div id="tip" hidden></div>
 <div id="drop" hidden data-i="drop"></div>
 
@@ -261,6 +324,23 @@ const I18N = {
     pStopped: "Programme arrêté", pOff: "LiveSplit non connecté", pRun: (s, t) => `En direct · ${s} · ${t}`, pPause: s => `En pause · ${s}`, pEnded: "Run finie · en attente du reset", pReady: "En direct · prêt",
     toastDone: (t, pb, d) => `Run finie en ${t}${pb ? " · nouveau PB" : ""}${d ? ` · ${d} sur ta moyenne` : ""}`, toastReset: s => `Reset pendant ${s}`,
     errNotLss: "ce fichier n'est pas un .lss de LiveSplit", errNoSeg: "aucun segment dans ce fichier", unknownGame: "Jeu inconnu",
+    vStats: "Mes stats", vWiki: "Wiki Celeste", resetBtn: "Vider les stats", cancel: "Annuler",
+    m1H: "Vider toutes les stats ?", m1P: g => `Les stats de <b>${g}</b> repartent de zéro : runs, PB, golds, moyennes et resets. Ton fichier .lss n'est pas modifié : tu pourras restaurer l'historique.`, m1Yes: "Continuer",
+    m2H: "Dernière vérification", m2P: "Tape <b>RESET</b> pour confirmer.", m2Yes: "Tout vider",
+    resetNote: d => `Stats vidées le ${d} : seules les runs faites depuis comptent.`, restore: "Restaurer tout l'historique",
+    headReset: "Stats remises à zéro", subReset: d => `Lance une run : seules les runs faites depuis le ${d} comptent.`,
+    wAnyLabel: "Any% · record du monde", wYourPb: "Ton PB", wGap: "Écart au WR", wWatch: "Vidéo du WR", wLoadCeleste: "Charge ton .lss Celeste pour te comparer",
+    wHead: "Les records du monde de Celeste, chapitre par chapitre", wHeadGap: (l, d) => `C'est sur ${l} que tu as le plus à gagner : ${d} entre ton gold et le WR`,
+    wSub: "Records speedrun.com des chapitres seuls (Clear, avec dash ; Farewell sans Farewell Skip). Ton gold vient de ton fichier : il inclut les transitions entre chapitres, donc quelques secondes d'écart sont normales.",
+    thChapter: "Chapitre", thRunner: "Runner", thVideo: "Vidéo", thYourGold: "Ton gold", thGap: "Écart", video: "voir",
+    wSrc: d => `Records de speedrun.com au ${d}.`, wRefresh: "Actualiser", wLoading: "Chargement…", wFail: "speedrun.com injoignable d'ici : les records affichés restent ceux enregistrés.", wDone: "À jour.",
+    wFgH: "Records des catégories complètes", wFgSub: "Le meilleur temps de chaque catégorie full game sur speedrun.com.", thCategory: "Catégorie",
+    wTipsH: "Pour progresser",
+    tipGap: (l, d) => `Regarde la vidéo du WR de <b>${l}</b> : c'est là que l'écart avec ton gold est le plus grand (${d}).`,
+    tipReset: (seg, n) => `Tes runs meurent surtout dans <b>${seg}</b> (${n} resets) : travaille ce passage en practice avant de relancer des runs complètes.`,
+    tipSob: d => `Ton sum of best est ${d} plus rapide que ton PB : de la régularité sur tes golds te fera gagner autant que de nouvelles stratégies.`,
+    tipGuides: 'Guides et ressources de la communauté : <a href="https://www.speedrun.com/celeste/guides" target="_blank" rel="noopener">speedrun.com/celeste/guides</a>.',
+    tipBoards: 'Classements complets, avec toutes les variantes : <a href="https://www.speedrun.com/celeste" target="_blank" rel="noopener">speedrun.com/celeste</a>.',
     demoGame: "Jeu d'exemple", demoSegs: ["Prologue", "Forêt", "Château", "Boss 1", "Égouts", "Tour", "Boss final"],
   },
   en: {
@@ -303,6 +383,23 @@ const I18N = {
     pStopped: "Program stopped", pOff: "LiveSplit not connected", pRun: (s, t) => `Live · ${s} · ${t}`, pPause: s => `Paused · ${s}`, pEnded: "Run finished · waiting for reset", pReady: "Live · ready",
     toastDone: (t, pb, d) => `Run finished in ${t}${pb ? " · new PB" : ""}${d ? ` · ${d} vs your average` : ""}`, toastReset: s => `Reset in ${s}`,
     errNotLss: "this is not a LiveSplit .lss file", errNoSeg: "no segments in this file", unknownGame: "Unknown game",
+    vStats: "My stats", vWiki: "Celeste wiki", resetBtn: "Clear stats", cancel: "Cancel",
+    m1H: "Clear all stats?", m1P: g => `Stats for <b>${g}</b> start from zero: runs, PB, golds, averages and resets. Your .lss file is not changed: you can restore the history.`, m1Yes: "Continue",
+    m2H: "Last check", m2P: "Type <b>RESET</b> to confirm.", m2Yes: "Clear everything",
+    resetNote: d => `Stats cleared on ${d}: only runs done since then count.`, restore: "Restore the full history",
+    headReset: "Stats reset", subReset: d => `Start a run: only runs done since ${d} count.`,
+    wAnyLabel: "Any% · world record", wYourPb: "Your PB", wGap: "Gap to WR", wWatch: "WR video", wLoadCeleste: "Load your Celeste .lss to compare",
+    wHead: "Celeste world records, chapter by chapter", wHeadGap: (l, d) => `${l} is where you have the most to gain: ${d} between your gold and the WR`,
+    wSub: "speedrun.com records for single chapters (Clear, with dash; Farewell without Farewell Skip). Your gold comes from your file: it includes chapter transitions, so a few seconds of gap are normal.",
+    thChapter: "Chapter", thRunner: "Runner", thVideo: "Video", thYourGold: "Your gold", thGap: "Gap", video: "watch",
+    wSrc: d => `speedrun.com records as of ${d}.`, wRefresh: "Refresh", wLoading: "Loading…", wFail: "speedrun.com can't be reached from here: showing the saved records.", wDone: "Up to date.",
+    wFgH: "Full-game records", wFgSub: "The best time in each full-game category on speedrun.com.", thCategory: "Category",
+    wTipsH: "How to improve",
+    tipGap: (l, d) => `Watch the WR video for <b>${l}</b>: that's where the gap to your gold is the biggest (${d}).`,
+    tipReset: (seg, n) => `Most of your runs die in <b>${seg}</b> (${n} resets): practise that part before doing more full runs.`,
+    tipSob: d => `Your sum of best is ${d} faster than your PB: being consistent on your golds will gain you as much as new strategies.`,
+    tipGuides: 'Community guides and resources: <a href="https://www.speedrun.com/celeste/guides" target="_blank" rel="noopener">speedrun.com/celeste/guides</a>.',
+    tipBoards: 'Full leaderboards with every variant: <a href="https://www.speedrun.com/celeste" target="_blank" rel="noopener">speedrun.com/celeste</a>.',
     demoGame: "Sample game", demoSegs: ["Prologue", "Forest", "Castle", "Boss 1", "Sewers", "Tower", "Final boss"],
   },
 };
@@ -405,7 +502,7 @@ function analyse(R, method, period, win){
 }
 
 /* ---------- state ---------- */
-const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null, note:null, status:undefined};
+const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null, note:null, status:undefined, view: location.hash === "#wiki" ? "wiki" : "stats"};
 function seg(id, key, cb){
   $(id).addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return;
     $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -415,6 +512,114 @@ seg("#method", "method", () => { S.sel = null; render(); });
 seg("#period", "period", () => { S.sel = null; render(); });
 seg("#win", "win");
 seg("#rankTab", "rank", renderRank);
+/* ---------- clearing stats (non-destructive: hides attempts before a date) ---------- */
+let RESETS = {};
+try { RESETS = JSON.parse(localStorage.getItem("lsstats.resets") || "{}") || {}; } catch(e){}
+const rkey = R => R.demo ? "demo" : `${R.game}|${R.category}`;
+const saveResets = () => { try { localStorage.setItem("lsstats.resets", JSON.stringify(RESETS)); } catch(e){} };
+function cutR(R){
+  const t = RESETS[rkey(R)]; if(!t) return R;
+  const keep = new Set(R.attempts.filter(a => a.date && +a.date >= t).map(a => a.id));
+  const attempts = R.attempts.filter(a => keep.has(a.id));
+  const segments = R.segments.map(s => ({...s, hist: new Map([...s.hist].filter(([id]) => keep.has(id))), gold: {real: null, game: null}, pb: {real: null, game: null}}));
+  for(const m of ["real", "game"]){
+    const best = attempts.filter(a => a[m] > 0).sort((a, b) => a[m] - b[m])[0]; if(!best) continue;
+    let c = 0; segments.forEach(s => { const v = s.hist.get(best.id)?.[m]; if(v != null){ c += v; s.pb = {...s.pb, [m]: c}; } });
+  }
+  return {...R, attempts, segments};
+}
+let MSTEP = 0;
+function modal(step){
+  MSTEP = step; const m = $("#modal"), inp = $("#mIn"), yes = $("#mYes");
+  if(!step){ m.hidden = true; $("#resetBtn").focus(); return; }
+  const R = S.files[S.cur].R;
+  $("#mH").textContent = T(step === 1 ? "m1H" : "m2H");
+  $("#mP").innerHTML = step === 1 ? T("m1P", esc(gameName(R) + (R.category ? " · " + R.category : ""))) : T("m2P");
+  $("#mNo").textContent = T("cancel"); yes.textContent = T(step === 1 ? "m1Yes" : "m2Yes");
+  inp.hidden = step === 1; inp.value = ""; yes.disabled = step === 2; m.hidden = false;
+  (step === 1 ? yes : inp).focus();
+}
+$("#resetBtn").onclick = () => { if(S.files.length) modal(1); };
+$("#mNo").onclick = () => modal(0);
+$("#modal").onclick = e => { if(e.target.id === "modal") modal(0); };
+$("#mIn").oninput = () => $("#mYes").disabled = $("#mIn").value.trim().toUpperCase() !== "RESET";
+$("#mIn").onkeydown = e => { if(e.key === "Enter" && !$("#mYes").disabled) $("#mYes").click(); };
+addEventListener("keydown", e => { if(e.key === "Escape" && MSTEP) modal(0); });
+$("#mYes").onclick = () => {
+  if(MSTEP === 1) return modal(2);
+  RESETS[rkey(S.files[S.cur].R)] = Date.now(); saveResets(); modal(0); S.sel = S.seg = null; render();
+};
+function showResetNote(R){
+  const t = RESETS[rkey(R)], n = $("#resetNote");
+  n.hidden = !t; if(!t) return;
+  n.innerHTML = `${T("resetNote", esc(fdt(new Date(t))))} <button class="link" id="restoreBtn">${T("restore")}</button>`;
+  $("#restoreBtn").onclick = () => { delete RESETS[rkey(R)]; saveResets(); S.sel = S.seg = null; render(); };
+}
+
+/* ---------- Celeste wiki (records from speedrun.com) ---------- */
+const WIKI0 = {"fetched":"2026-12-01","game":"o1y9j9v6","clear":"7dgr144k","dash":["yn2v3pj8","013v5nxl"],"fw":["6njp6j6n","q650gwvl"],"levels":[{"id":"ywe5zq7w","name":"Forsaken City","wr":{"t":52.445,"p":["secureaccount"],"d":"2025-02-07","v":"https://youtu.be/MmmTb4UZb2E","u":"https://www.speedrun.com/celeste/runs/zxj8508y"}},{"id":"69z2m8g9","name":"Old Site","wr":{"t":90.576,"p":["secureaccount"],"d":"2025-06-24","v":"https://www.youtube.com/watch?v=GcEYdIrroMg","u":"https://www.speedrun.com/celeste/runs/ylj7092m"}},{"id":"r9g4k7p9","name":"Celestial Resort","wr":{"t":221.153,"p":["secureaccount"],"d":"2026-02-12","v":"https://www.youtube.com/watch?v=LMgbBmKhWSE","u":"https://www.speedrun.com/celeste/runs/y2rl559m"}},{"id":"o9x7mxpd","name":"Golden Ridge","wr":{"t":125.97,"p":["secureaccount"],"d":"2025-04-13","v":"https://www.youtube.com/watch?v=iVCTLk-xzrU","u":"https://www.speedrun.com/celeste/runs/yoq1j20z"}},{"id":"4955vm39","name":"Mirror Temple","wr":{"t":217.345,"p":["rellort"],"d":"2026-03-29","v":"https://youtu.be/Q3mKN_f4vPM","u":"https://www.speedrun.com/celeste/runs/yjr5l9gz"}},{"id":"rdq76n29","name":"Reflection","wr":{"t":315.316,"p":["thom148"],"d":"2026-10-21","v":"https://www.youtube.com/watch?v=94TyFxu9cEE","u":"https://www.speedrun.com/celeste/runs/y9qgx0nz"}},{"id":"5d746x6d","name":"The Summit","wr":{"t":446.624,"p":["secureaccount"],"d":"2026-02-07","v":"https://www.youtube.com/watch?v=akPp-WPvvJ0","u":"https://www.speedrun.com/celeste/runs/yv5d988m"}},{"id":"kwjzo679","name":"Core","wr":{"t":179.01,"p":["secureaccount"],"d":"2026-03-03","v":"https://www.youtube.com/watch?v=jrfBC9QcyoE","u":"https://www.speedrun.com/celeste/runs/zxp41rey"}},{"id":"5wknr4qw","name":"Farewell","wr":{"t":778.77,"p":["secureaccount"],"d":"2026-09-27","v":"https://www.youtube.com/watch?v=z37NbAdrk1o","u":"https://www.speedrun.com/celeste/runs/z048w9ey"}}],"fg":[{"id":"7kjpl1gk","name":"Any%","wr":{"t":1484.083,"p":["secureaccount"],"d":"2026-10-18","v":"https://youtu.be/pUexvH_hhgM","u":"https://www.speedrun.com/celeste/runs/z54n5v5m"}},{"id":"jdz8oprd","name":"All Red Berries","wr":{"t":2682.345,"p":["Jackthewack"],"d":"2026-08-01","v":"https://www.youtube.com/watch?v=4k9uR-q-WSs","u":"https://www.speedrun.com/celeste/runs/m34r5qqz"}},{"id":"zdn0m372","name":"True Ending","wr":{"t":2531.997,"p":["secureaccount"],"d":"2026-10-18","v":"https://youtu.be/ETJ6kgG0iio","u":"https://www.speedrun.com/celeste/runs/yog8vr5m"}},{"id":"q2517ggd","name":"All Cassettes","wr":{"t":1838.788,"p":["secureaccount"],"d":"2026-06-29","v":"https://www.youtube.com/watch?v=kboAg8cNKm4","u":"https://www.speedrun.com/celeste/runs/y9q201ez"}},{"id":"q2550mw2","name":"Bny%","wr":{"t":1845.503,"p":["secureaccount"],"d":"2026-06-29","v":"https://www.youtube.com/watch?v=5FHPPvXWtZg","u":"https://www.speedrun.com/celeste/runs/z1415o7z"}},{"id":"xd1718wd","name":"All Hearts","wr":{"t":2993.836,"p":["secureaccount"],"d":"2025-09-24","v":"https://www.youtube.com/watch?v=YJCENX1pf_I","u":"https://www.speedrun.com/celeste/runs/z0ke119m"}},{"id":"xk9ry6xk","name":"100%","wr":{"t":5836.372,"p":["Jackthewack"],"d":"2026-08-25","v":"https://www.youtube.com/watch?v=-ruAXORhNz4https://youtu.be/-ruAXORhNz4","u":"https://www.speedrun.com/celeste/runs/mrprlkgz"}},{"id":"jdrvgy02","name":"202 Berries","wr":{"t":10333.348,"p":["yujene"],"d":"2026-07-29","v":"https://youtu.be/TNWxTVDIizM","u":"https://www.speedrun.com/celeste/runs/y24v0gjz"}},{"id":"z27rpe5d","name":"All Chapters","wr":{"t":4965.564,"p":["yujene"],"d":"2025-03-16","v":"https://youtu.be/wLRvyZISGxA","u":"https://www.speedrun.com/celeste/runs/y9pe3nvm"}},{"id":"zd365jyd","name":"All A-Sides","wr":{"t":1914.166,"p":["ebre"],"d":"2025-03-05","v":"https://youtu.be/oS5V697pg60?si=Xbt57_faDvMZqqYo","u":"https://www.speedrun.com/celeste/runs/zpkxp6gy"}},{"id":"zd36mqyd","name":"All B-Sides","wr":{"t":1423.087,"p":["secureaccount"],"d":"2025-09-22","v":"https://www.youtube.com/watch?v=gfCyLug6fKQ","u":"https://www.speedrun.com/celeste/runs/y2r9j6jm"}},{"id":"xd1ex5r2","name":"All C-Sides","wr":{"t":255.612,"p":["kokkoro"],"d":"2025-10-02","v":"https://www.youtube.com/watch?v=7O-d9QaJ5HQ","u":"https://www.speedrun.com/celeste/runs/z173np9z"}}]};
+let WIKI = WIKI0;
+try { const c = JSON.parse(localStorage.getItem("lsstats.wiki") || "null"); if(c && c.fetched >= WIKI0.fetched && c.levels?.length) WIKI = c; } catch(e){}
+const norm = x => String(x || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+const isCeleste = R => R && !R.demo && norm(R.game).includes("celeste");
+const ext = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : "—";
+function renderWiki(){
+  const R = S.files[S.cur]?.R, A = S.A, cel = isCeleste(R);
+  const any = WIKI.fg.find(c => c.name === "Any%");
+  $("#wAny").textContent = fmt(any.wr.t, false, 3);
+  $("#wAnyDate").textContent = fdate(new Date(any.wr.d));
+  $("#wAnyBy").textContent = any.wr.p.join(", ");
+  const anyRun = cel && A && A.pb != null && /any/i.test(R.category);
+  const rows = anyRun ? [[T("wYourPb"), fmt(A.pb)], [T("wGap"), fmt(A.pb - any.wr.t, true)]] : [[T("wLoadCeleste"), ""]];
+  $("#wAnyRows").innerHTML = rows.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("") +
+    `<div><span>${T("wWatch")}</span><span>${ext(any.wr.v, T("video"))}</span></div>`;
+  const mine = {};
+  if(cel && A) for(const L of WIKI.levels){ const s = A.segs.find(x => norm(x.name).includes(norm(L.name))); if(s && s.gold != null) mine[L.name] = s.gold; }
+  const gaps = WIKI.levels.filter(L => mine[L.name] != null).map(L => ({L, g: mine[L.name] - L.wr.t}));
+  const top = gaps.reduce((b, x) => !b || x.g > b.g ? x : b, null), mg = Math.max(.001, ...gaps.map(x => x.g));
+  $("#wHead").textContent = top ? T("wHeadGap", top.L.name, fs(top.g)) : T("wHead");
+  $("#wSub").textContent = T("wSub");
+  $("#wLevels").innerHTML = `<thead><tr><th>${T("thChapter")}</th><th>WR</th><th class="hm">${T("thRunner")}</th><th class="hm">Date</th><th class="hm">${T("thVideo")}</th><th>${T("thYourGold")}</th><th>${T("thGap")}</th></tr></thead><tbody>` +
+    WIKI.levels.map(L => { const g = mine[L.name], d = g != null ? g - L.wr.t : null;
+      return `<tr><td>${ext(L.wr.u, L.name)}</td><td class="gd">${fmt(L.wr.t, false, 3)}</td><td class="hm mut">${esc(L.wr.p.join(", "))}</td><td class="hm mut">${fdate(new Date(L.wr.d))}</td><td class="hm">${ext(L.wr.v, T("video"))}</td><td>${fmt(g)}</td>` +
+        `<td>${d == null ? "—" : `<span class="gap"><i style="width:${Math.max(2, d/mg*60)}px"></i>${fmt(d, true)}</span>`}</td></tr>`; }).join("") + "</tbody>";
+  $("#wLevels").querySelectorAll("tbody tr").forEach(tr => tr.style.cursor = "default");
+  $("#wSrc").textContent = T("wSrc", fdate(new Date(WIKI.fetched)));
+  $("#wFg").innerHTML = `<thead><tr><th>${T("thCategory")}</th><th>WR</th><th class="hm">${T("thRunner")}</th><th class="hm">Date</th><th>${T("thVideo")}</th></tr></thead><tbody>` +
+    WIKI.fg.map(c => `<tr style="cursor:default"><td>${ext(c.wr.u, c.name)}</td><td class="gd">${fmt(c.wr.t, false, 3)}</td><td class="hm mut">${esc(c.wr.p.join(", "))}</td><td class="hm mut">${fdate(new Date(c.wr.d))}</td><td>${ext(c.wr.v, T("video"))}</td></tr>`).join("") + "</tbody>";
+  const tips = [];
+  if(top) tips.push(T("tipGap", esc(top.L.name), fs(top.g)) + (top.L.wr.v ? ` ${ext(top.L.wr.v, T("video"))}` : ""));
+  if(A && R && !R.demo){
+    const rs = A.segs.reduce((b, s) => !b || s.resets > b.resets ? s : b, null);
+    if(rs && rs.resets) tips.push(T("tipReset", esc(rs.name), rs.resets));
+    if(A.sob != null && A.pb != null && A.pb - A.sob > .5) tips.push(T("tipSob", fs(A.pb - A.sob)));
+  }
+  tips.push(T("tipGuides"), T("tipBoards"));
+  $("#wTips").innerHTML = tips.map(t => `<li>${t}</li>`).join("");
+}
+async function refreshWiki(){
+  const b = $("#wRefresh"); b.disabled = true; b.textContent = T("wLoading");
+  const api = "https://www.speedrun.com/api/v1/leaderboards/" + WIKI0.game;
+  const one = async url => { const r = await fetch(url); if(!r.ok) throw new Error(r.status); const d = (await r.json()).data, run = d.runs[0]?.run; if(!run) return null;
+    return {t: run.times.primary_t, p: d.players.data.map(x => x.rel === "user" ? x.names.international : x.name), d: run.date, v: run.videos?.links?.[0]?.uri || null, u: run.weblink}; };
+  try {
+    const levels = await Promise.all(WIKI0.levels.map(async L => ({...L, wr: await one(`${api}/level/${L.id}/${WIKI0.clear}?top=1&embed=players&var-${WIKI0.dash[0]}=${WIKI0.dash[1]}${L.name === "Farewell" ? `&var-${WIKI0.fw[0]}=${WIKI0.fw[1]}` : ""}`) || L.wr})));
+    const fg = await Promise.all(WIKI0.fg.map(async c => ({...c, wr: await one(`${api}/category/${c.id}?top=1&embed=players`) || c.wr})));
+    WIKI = {...WIKI0, fetched: new Date().toISOString().slice(0, 10), levels, fg};
+    try { localStorage.setItem("lsstats.wiki", JSON.stringify(WIKI)); } catch(e){}
+    renderWiki(); b.textContent = T("wDone");
+  } catch(e){ $("#wSrc").textContent = T("wFail") + " " + T("wSrc", fdate(new Date(WIKI.fetched))); b.textContent = T("wRefresh"); }
+  setTimeout(() => { b.disabled = false; b.textContent = T("wRefresh"); }, 4000);
+}
+$("#wRefresh").onclick = refreshWiki;
+function showView(){
+  const w = S.view === "wiki";
+  $("#statsView").hidden = w; $("#wikiView").hidden = !w; document.body.classList.toggle("wiki", w);
+  $("#view").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.view));
+  if(S.files.length) w ? renderWiki() : render();
+}
+seg("#view", "view", () => { try { history.replaceState(null, "", S.view === "wiki" ? "#wiki" : location.pathname + location.search); } catch(e){} showView(); });
+addEventListener("hashchange", () => { S.view = location.hash === "#wiki" ? "wiki" : "stats"; showView(); });
 function setMethod(m){ S.method = m; $("#method").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m)); }
 
 function applyLang(){
@@ -585,8 +790,9 @@ function drawSeg(){
 
 /* ---------- rendering ---------- */
 function render(){
-  const F = S.files[S.cur], R = F.R;
+  const F = S.files[S.cur], R = cutR(F.R);
   S.A = analyse(R, S.method, S.period, S.win);
+  showResetNote(F.R);
   const A = S.A, D = A.done, filt = S.period !== "all";
   if(S.sel == null || !D.find(r => r.id === S.sel)) S.sel = D.length ? D.reduce((a, b) => b.final < a.final ? b : a).id : null;
   if(S.seg == null || S.seg >= A.segs.length) S.seg = A.segs.reduce((b, s) => (s.loss ?? -1) > (A.segs[b].loss ?? -1) ? s.i : b, 0);
@@ -602,7 +808,7 @@ function render(){
   $("#tRows").innerHTML = rows.map(([k, v, c]) => `<div><span>${esc(k)}</span><span class="${c || ""}">${esc(v)}</span></div>`).join("");
 
   let h = T("headNone"), hs = T("subNone");
-  if(!R.attempts.length){ h = T("headEmpty"); hs = T("subEmpty"); }
+  if(!R.attempts.length){ const t = RESETS[rkey(R)]; h = T(t ? "headReset" : "headEmpty"); hs = t ? T("subReset", fdt(new Date(t))) : T("subEmpty"); }
   if(D.length){
     if(D.length >= S.win*2){ const d = A.last - A.mean; h = d <= 0 ? T("headFaster", S.win, fs(-d)) : T("headSlower", S.win, fs(d)); }
     else h = T("headCount", D.length, fmt(A.pb));
@@ -623,6 +829,7 @@ function render(){
     `</tbody><tfoot><tr><td>${T("total")}</td><td class="gd">${fmt(A.sob)}</td><td class="hm">${fmt(A.segs.reduce((a, s) => a + (s.pbSeg ?? 0), 0) || null)}</td><td>${fmt(A.segs.every(s => s.mean != null) ? A.segs.reduce((a, s) => a + s.mean, 0) : null)}</td><td>${fmt(A.segs.reduce((a, s) => a + (s.loss ?? 0), 0), true)}</td><td class="hm"></td></tr></tfoot>`;
   $("#splits").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { S.seg = +tr.dataset.i; $("#splits").querySelectorAll("tbody tr").forEach(x => x.classList.toggle("sel", x === tr)); renderSeg(); });
 
+  if(S.view === "wiki"){ renderWiki(); return; }
   drawRuns(); drawHist(); renderSeg(); renderRun(); renderRank();
 }
 
@@ -698,7 +905,8 @@ else {
   if(!S.files.length){ const R = demo(); nameDemo(R); S.files = [{R}]; setNote("demoNote"); }
   fillSelect(); render();
 }
-let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if(S.A){ drawRuns(); drawHist(); drawSeg(); } }, 60); });
+showView();
+let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if(S.A && S.view === "stats"){ drawRuns(); drawHist(); drawSeg(); } }, 60); });
 ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg"));
 }
 </script>

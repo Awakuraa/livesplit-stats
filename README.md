@@ -2,7 +2,7 @@
 
 **English** · [Français](#français)
 
-All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment and where your runs die. The dashboard updates itself after every finished run or reset. Available in English and French.
+All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment and where your runs die. The dashboard updates itself after every finished run or reset, and a Celeste wiki compares you to the world records. Available in English and French.
 
 ![Dashboard preview](docs/preview.png)
 
@@ -16,6 +16,14 @@ All your LiveSplit runs at a glance: PB, sum of best, average, median, worst run
 To use another file, drop a different `.lss` on the exe. If Windows shows “Windows protected your PC” (the program isn't signed): **More info → Run anyway**.
 
 The language follows Windows (French or English). Switch it with the **EN / FR** buttons on the page, or start the program with `--lang en` or `--lang fr` (remembered).
+
+## Clearing your stats
+
+**Clear stats**, at the bottom of the timer panel, makes every stat start from zero: runs, PB, golds, averages and resets. It asks twice: once to continue, then you type `RESET`. Your `.lss` file is never modified: the dashboard just ignores the attempts made before that moment, and **Restore the full history** brings them back.
+
+## Celeste wiki
+
+The **Celeste wiki** tab lists the speedrun.com world records for each chapter (Clear, with dash; Farewell without Farewell Skip) and for every full-game category, with the runner, the date and the video. When your loaded file is Celeste, it puts your gold next to each chapter WR, shows where the gap is the biggest, and gives tips based on your own stats. The records are saved in the page; **Refresh** fetches the latest ones from speedrun.com.
 
 ## With Python
 
@@ -88,7 +96,7 @@ The exe is rebuilt by GitHub Actions (`.github/workflows/exe.yml`) whenever the 
 
 ## Français
 
-Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset. Disponible en français et en anglais.
+Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset, et un wiki Celeste te compare aux records du monde. Disponible en français et en anglais.
 
 ### Le plus simple : StatsLiveSplit.exe
 
@@ -100,6 +108,14 @@ Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane
 Pour changer de fichier, glisse un autre `.lss` sur l'exe. Si Windows affiche « Windows a protégé votre ordinateur » (le programme n'est pas signé) : **Informations complémentaires → Exécuter quand même**.
 
 La langue suit celle de Windows (français ou anglais). Change-la avec les boutons **EN / FR** de la page, ou lance le programme avec `--lang fr` ou `--lang en` (c'est retenu).
+
+### Vider les stats
+
+**Vider les stats**, en bas du panneau du chrono, fait repartir toutes les stats de zéro : runs, PB, golds, moyennes et resets. Il demande deux fois : une fois pour continuer, puis il faut taper `RESET`. Ton fichier `.lss` n'est jamais modifié : le tableau de bord ignore simplement les tentatives faites avant ce moment, et **Restaurer tout l'historique** les fait revenir.
+
+### Wiki Celeste
+
+L'onglet **Wiki Celeste** liste les records du monde speedrun.com de chaque chapitre (Clear, avec dash ; Farewell sans Farewell Skip) et de chaque catégorie complète, avec le runner, la date et la vidéo. Quand ton fichier chargé est Celeste, il met ton gold à côté de chaque WR de chapitre, montre où l'écart est le plus grand et donne des conseils tirés de tes propres stats. Les records sont enregistrés dans la page ; **Actualiser** va chercher les plus récents sur speedrun.com.
 
 ### Avec Python
 
