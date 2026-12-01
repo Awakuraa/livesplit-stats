@@ -1,9 +1,17 @@
 name: StatsLiveSplit.exe
 
-# Construit l'exécutable Windows. Pousser un tag vX.Y.Z publie aussi une release.
+# Construit l'exécutable Windows à chaque changement du programme sur main.
+# Si la version du fichier VERSION n'a pas encore de release, elle est publiée.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - livesplit_live.py
+      - livesplit-stats.html
+      - VERSION
+      - assets/**
+      - .github/workflows/exe.yml
+      - .github/release-notes.md
   workflow_dispatch:
 
 permissions:
@@ -55,8 +63,15 @@ jobs:
           path: dist/StatsLiveSplit.exe
 
       - name: Publier la release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$env:GITHUB_REF_NAME" dist/StatsLiveSplit.exe --title "Stats LiveSplit $env:GITHUB_REF_NAME" --notes-file .github/release-notes.md
+        run: |
+          $v = 'v' + (Get-Content VERSION -Raw).Trim()
+          gh release view $v *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "$v existe déjà : change VERSION pour publier une nouvelle release."
+            exit 0
+          }
+          gh release create $v dist/StatsLiveSplit.exe --target $env:GITHUB_SHA --title "Stats LiveSplit $v" --notes-file .github/release-notes.md

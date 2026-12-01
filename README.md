@@ -13,15 +13,7 @@ Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane
 
 Pour changer de fichier, glisse un autre `.lss` sur l'exe. Si Windows affiche « Windows a protégé votre ordinateur » (le programme n'est pas signé) : **Informations complémentaires → Exécuter quand même**.
 
-L'exe est construit par GitHub Actions (`.github/workflows/exe.yml`). Pour en publier une nouvelle version, pousse un tag :
-
-```bash
-git tag v1.1.0
-```
-
-```bash
-git push origin v1.1.0
-```
+L'exe est reconstruit par GitHub Actions (`.github/workflows/exe.yml`) à chaque changement du programme sur `main`. Pour publier une nouvelle version, change le numéro dans le fichier `VERSION` (par exemple `1.1.0`) et pousse : la release `v1.1.0` est créée avec le nouvel exe.
 
 ## Avec Python
 
@@ -84,3 +76,4 @@ Affiche le résumé dans le terminal et écrit un rapport HTML plus `runs.csv` e
 | `livesplit_stats.py` | version ligne de commande, avec export CSV |
 | `assets/icon.ico` | icône de l'exe |
 | `.github/workflows/exe.yml` | construit et publie StatsLiveSplit.exe |
+| `VERSION` | numéro de la prochaine release |
