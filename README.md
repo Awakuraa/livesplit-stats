@@ -1,0 +1,62 @@
+# Stats LiveSplit
+
+Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset.
+
+![Aperçu du tableau de bord](docs/apercu.png)
+
+## Ce qu'il faut
+
+- [Python 3.8+](https://www.python.org/downloads/) (sous Windows, coche « Add Python to PATH » à l'installation). Aucune autre dépendance.
+- LiveSplit, avec ton fichier de splits `.lss`.
+
+## Stats en direct
+
+1. Dans LiveSplit : clic droit → **Control → Start TCP Server**.
+   Sur une ancienne version, ajoute d'abord le composant « LiveSplit Server » à ton layout, puis **Control → Start Server**.
+2. Lance le programme avec ton fichier de splits :
+   - sous Windows, glisse ton `.lss` sur **`lancer.bat`** ;
+   - ou en ligne de commande :
+     ```bash
+     python livesplit_live.py "chemin/vers/Celeste - Any%.lss"
+     ```
+3. La page s'ouvre sur <http://localhost:8642>. Laisse le programme tourner pendant que tu joues.
+
+À chaque run finie ou resetée, la page se recalcule et affiche un message (« Run finie en 1:03:44.97 · nouveau PB », « Reset pendant Old Site »). Une pastille en haut montre la run en cours.
+
+Les runs vues en direct sont gardées dans `<ton fichier>.live.json`, à côté du `.lss`. Quand tu sauvegardes tes splits dans LiveSplit, celles qui y sont déjà sont retirées de ce fichier pour ne pas être comptées deux fois. La méthode de temps (Real Time ou Game Time) est détectée automatiquement.
+
+Options :
+
+| Option | Rôle | Défaut |
+|---|---|---|
+| `--port` | port du tableau de bord | `8642` |
+| `--livesplit` | adresse du serveur LiveSplit | `localhost:16834` |
+| `--method` | méthode de temps si la détection échoue (`real` ou `game`) | `real` |
+| `--no-open` | ne pas ouvrir le navigateur | |
+
+## Sans rien lancer
+
+Ouvre `livesplit-stats.html` dans ton navigateur et glisse ton `.lss` dessus. Le fichier est lu dans le navigateur, rien n'est envoyé. Tu peux en glisser plusieurs (un par jeu ou catégorie) et passer de l'un à l'autre.
+
+## En ligne de commande
+
+```bash
+python livesplit_stats.py "chemin/vers/ton fichier.lss" --method game --top 15
+```
+
+Affiche le résumé dans le terminal et écrit un rapport HTML plus `runs.csv` et `segments.csv` (pour Excel ou Google Sheets) dans `<ton fichier>_stats/`.
+
+## Bon à savoir
+
+- LiveSplit n'écrit l'historique dans le `.lss` que quand tu sauvegardes tes splits (clic droit → **Save Splits**). Le mode direct, lui, voit toutes les runs.
+- Les tentatives effacées par « Clean history » dans LiveSplit ne sont plus dans le fichier.
+- Si deux splits arrivent à moins de 0,2 s d'écart, le mode direct ne voit que le second : le premier segment est alors compté comme sauté.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `livesplit_live.py` | suit LiveSplit en direct et sert le tableau de bord |
+| `livesplit-stats.html` | le tableau de bord (marche aussi seul, par glisser-déposer) |
+| `lancer.bat` | lanceur Windows : glisse ton `.lss` dessus |
+| `livesplit_stats.py` | version ligne de commande, avec export CSV |

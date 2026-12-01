@@ -1,0 +1,10 @@
+# runs enregistrées en direct
+*.live.json
+*.live.json.tmp
+# rapports générés par livesplit_stats.py
+*_stats/
+__pycache__/
+*.pyc
+*.zip
+.DS_Store
+Thumbs.db

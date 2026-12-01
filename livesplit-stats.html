@@ -1,0 +1,576 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>
+<title>Stats LiveSplit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday hobby, read like a work dashboard
+   IDEA a LiveSplit layout blown up: dark timer window, gold = best, green = ahead, red = behind
+   PICTURE every finished run as a dot, the PB staircase in gold climbing down, rolling average in blue
+   COLOUR near-black / white ground, timer green, gold, red, one blue for averages
+   TYPE Chakra Petch (timer digits, titles) + Inter
+   LAYOUT laptop: toolbar, timer window left + big chart right; phone: timer, chart, then panels */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0c0f);--panel:light-dark(#f4f5f7,#12151a);--line:light-dark(#e2e5ea,#232a33);
+--ink:light-dark(#0d1117,#eef1f4);--ink2:light-dark(#596370,#8d97a3);
+--dot:light-dark(#9aa3ae,#5f6a77);--gold:light-dark(#b98900,#f5c518);--green:light-dark(#11903c,#3fdc75);
+--red:light-dark(#d1343a,#ff5c5c);--blue:light-dark(#2260d4,#5aa2ff);
+--win:#0b0e12;--win2:#151a21;--winline:#262d37;--wink:#eef1f4;--wink2:#8d97a3;--wgreen:#3fdc75;--wgold:#f5c518}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.num,.t{font-family:"Chakra Petch",Inter,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+header{border-bottom:1px solid var(--line);padding-block:14px}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{font:700 20px "Chakra Petch",sans-serif;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:10px}
+.brand i{width:12px;height:12px;border-radius:3px;background:var(--green);box-shadow:8px 8px 0 -2px var(--gold)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--panel)}
+.seg button{border:0;background:none;padding:6px 10px;border-radius:6px;font-size:13px;color:var(--ink2);min-height:32px}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.seg button:hover{color:var(--ink)}
+.lbl{font-size:12px;color:var(--ink2)}
+.open{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:8px 14px;font-weight:600;font-size:14px;min-height:36px}
+.open:hover{opacity:.88}
+select{font:inherit;font-size:14px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:260px}
+.note{margin:14px 0 0;padding:10px 14px;border-radius:8px;background:var(--panel);border:1px dashed var(--line);font-size:14px;color:var(--ink2)}
+.note b{color:var(--ink)}
+.err{border-color:var(--red);color:var(--red)}
+.hero{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;padding-block:20px}
+.timer{background:var(--win);color:var(--wink);border-radius:12px;padding:18px 18px 10px;border:1px solid var(--winline)}
+.timer .g{font:600 18px/1.2 "Chakra Petch",sans-serif}
+.timer .c{color:var(--wink2);font-size:14px;display:flex;justify-content:space-between;gap:8px;margin-top:2px}
+.big{font:700 clamp(46px,6vw,64px)/1 "Chakra Petch",sans-serif;letter-spacing:-.02em;margin:18px 0 2px;background:linear-gradient(#8bf5ad,var(--wgreen) 60%,#1f9e4b);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bigl{color:var(--wink2);font-size:13px;margin-bottom:12px}
+.rows{border-top:1px solid var(--winline)}
+.rows div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--winline);font-size:14px}
+.rows div:last-child{border-bottom:0}
+.rows span:first-child{color:var(--wink2)}
+.rows span:last-child{font-family:"Chakra Petch",sans-serif;font-weight:600;white-space:nowrap}
+.rows .gd{color:var(--wgold)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+h1,h2{font-family:"Chakra Petch",sans-serif;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:700}
+h2{font-size:20px;line-height:1.2;font-weight:600}
+.sub{color:var(--ink2);margin:6px 0 0;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 6px;font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.legend i.d{width:9px;height:9px;border-radius:50%}
+.fig{position:relative;min-height:340px}
+.fig.s{min-height:260px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:pan-y}
+svg text{font:13px Inter,sans-serif;fill:var(--ink2)}
+svg .grid{stroke:var(--line)}
+svg .dot{fill:var(--dot)}
+svg .pbd{fill:var(--gold);stroke:var(--panel);stroke-width:1.5}
+svg .pb{fill:none;stroke:var(--gold);stroke-width:2.5}
+svg .avg{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round}
+svg .bar{fill:var(--blue)}
+svg .bar.on{fill:var(--gold)}
+svg .cross{stroke:var(--ink2);stroke-dasharray:3 3}
+svg .ring{fill:none;stroke:var(--ink);stroke-width:2}
+svg .lab{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px}
+.g3{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;margin-bottom:20px}
+.hb{display:grid;grid-template-columns:minmax(80px,max-content) minmax(0,1fr) max-content;gap:8px 12px;align-items:center;margin-top:16px;font-size:14px}
+.hb .tr{height:14px;border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--red) 35%,transparent)}
+.hb .tr.top{background:var(--red)}
+.hb .v{font-family:"Chakra Petch",sans-serif;font-weight:600;white-space:nowrap}
+.hb .v small{color:var(--ink2);font:13px Inter,sans-serif}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--ink2);font-size:13px;text-align:right;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-family:"Chakra Petch",sans-serif;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;font-family:Inter,sans-serif}
+td:first-child{white-space:normal;font-weight:500}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+tbody tr.sel{background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.lb{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.lb i{display:block;height:8px;border-radius:0 3px 3px 0;background:var(--blue)}
+.up{color:var(--red)}.dn{color:var(--green)}.gd{color:var(--gold)}.mut{color:var(--ink2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px;margin:12px 0 4px}
+.stats div{font-size:12px;color:var(--ink2)}
+.stats b{display:block;font:600 18px "Chakra Petch",sans-serif;color:var(--ink)}
+.tabs{margin:10px 0 6px}
+#tip{position:fixed;pointer-events:none;z-index:9;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px rgb(0 0 0 / .18);max-width:260px}
+#tip b{font-family:"Chakra Petch",sans-serif;font-size:15px}
+#drop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 85%,transparent);border:3px dashed var(--green);font:600 26px "Chakra Petch",sans-serif}
+footer{color:var(--ink2);font-size:13px;padding-block:20px 40px}
+footer p{margin:0 0 6px}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none}
+.pill.run i{animation:pulse 1.2s ease-in-out infinite}
+.pill.off i{background:var(--red)}
+@keyframes pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.pill.run i{animation:none}}
+.toast{position:fixed;z-index:11;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--win);color:var(--wink);border:1px solid var(--winline);border-radius:10px;padding:12px 16px;font-size:15px;box-shadow:0 10px 30px rgb(0 0 0 / .3);max-width:calc(100vw - 32px)}
+.toast b{font:600 18px "Chakra Petch",sans-serif}
+.toast .g{color:var(--wgreen)}.toast .r{color:#ff5c5c}.toast .o{color:var(--wgold)}
+@media(max-width:1000px){.hero{grid-template-columns:1fr}.g3{grid-template-columns:1fr}}
+@media(max-width:760px){.g2{grid-template-columns:1fr}.brand{width:100%}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.hm{display:none}.lb i{display:none}.fig{min-height:280px}}
+</style>
+
+<header><div class="wrap">
+  <div class="brand"><i></i>Stats LiveSplit <span class="pill" id="pill" hidden><i></i><span id="pillT"></span></span></div>
+  <div class="ctl">
+    <select id="fileSel" aria-label="Fichier de splits" hidden></select>
+    <span class="seg" id="method"><button data-v="real" aria-pressed="true">Real Time</button><button data-v="game" aria-pressed="false">Game Time</button></span>
+  </div>
+  <div class="ctl"><span class="lbl">Période</span>
+    <span class="seg" id="period"><button data-v="all" aria-pressed="true">Tout</button><button data-v="365">12 mois</button><button data-v="90">3 mois</button><button data-v="30">30 j</button><button data-v="7">7 j</button></span>
+  </div>
+  <div class="ctl"><span class="lbl">Moyenne sur</span>
+    <span class="seg" id="win"><button data-v="5">5</button><button data-v="10" aria-pressed="true">10</button><button data-v="20">20</button><button data-v="50">50</button></span>
+  </div>
+  <label class="open" for="file">Ouvrir un .lss</label>
+  <input type="file" id="file" accept=".lss,.xml" multiple hidden>
+</div></header>
+
+<main class="wrap">
+  <p class="note" id="note"></p>
+
+  <section class="hero">
+    <div class="timer">
+      <div class="g" id="tGame"></div>
+      <div class="c"><span id="tCat"></span><span id="tAtt"></span></div>
+      <div class="big" id="tPb"></div>
+      <div class="bigl" id="tPbL"></div>
+      <div class="rows" id="tRows"></div>
+    </div>
+    <div class="card">
+      <h1 id="head"></h1>
+      <p class="sub" id="headSub"></p>
+      <div class="legend"><span><i class="d" style="background:var(--dot)"></i>run finie</span><span><i class="d" style="background:var(--gold)"></i>nouveau PB</span><span><i style="background:var(--gold)"></i>PB du moment</span><span><i style="background:var(--blue)"></i>moyenne sur <span id="winL"></span> runs</span></div>
+      <div class="fig"><svg id="cRuns"></svg></div>
+      <p class="sub">Clique sur un point pour voir le détail de la run.</p>
+    </div>
+  </section>
+
+  <div class="g2">
+    <section class="card">
+      <h2 id="histH">Répartition des temps</h2>
+      <p class="sub" id="histS"></p>
+      <div class="fig s"><svg id="cHist"></svg></div>
+    </section>
+    <section class="card">
+      <h2 id="resH">Où tes runs meurent</h2>
+      <p class="sub">Resets pendant chaque segment, et la part des runs qui l'atteignent puis meurent dedans.</p>
+      <div class="hb" id="resets"></div>
+    </section>
+  </div>
+
+  <div class="g3">
+    <section class="card">
+      <h2 id="splH">Tes splits</h2>
+      <p class="sub">Perte moyenne = moyenne du segment moins ton gold. Clique sur un segment pour voir tout son historique.</p>
+      <div class="scroll"><table id="splits"></table></div>
+    </section>
+    <section class="card">
+      <h2 id="segH"></h2>
+      <div class="stats" id="segStats"></div>
+      <div class="legend"><span><i class="d" style="background:var(--dot)"></i>chaque passage</span><span><i style="background:var(--gold)"></i>gold</span><span><i style="background:var(--blue)"></i>moyenne glissante</span></div>
+      <div class="fig s"><svg id="cSeg"></svg></div>
+    </section>
+  </div>
+
+  <div class="g3">
+    <section class="card">
+      <h2 id="runH"></h2>
+      <p class="sub" id="runS"></p>
+      <div class="scroll"><table id="runT"></table></div>
+    </section>
+    <section class="card">
+      <h2>Classement</h2>
+      <div class="seg tabs" id="rankTab"><button data-v="best" aria-pressed="true">Meilleures</button><button data-v="worst" aria-pressed="false">Pires</button></div>
+      <div class="scroll"><table id="rank"></table></div>
+    </section>
+  </div>
+</main>
+<footer class="wrap"><p>Ton fichier est lu dans ton navigateur, rien n'est envoyé. Les tentatives effacées par « Clean history » dans LiveSplit ne sont plus dans le fichier.</p><p id="liveHint">Pour une mise à jour automatique après chaque run ou reset, lance <b>livesplit_live.py</b> sur ton PC : il suit LiveSplit en direct et ouvre cette page sur localhost.</p></footer>
+<div class="toast" id="toast" hidden></div>
+<div id="tip" hidden></div>
+<div id="drop" hidden>Lâche ton fichier .lss ici</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const median = a => pct(a, 50);
+function pct(a, p){ if(!a.length) return null; const v = [...a].sort((x,y)=>x-y), k = (v.length-1)*p/100, f = Math.floor(k), c = Math.ceil(k); return v[f] + (v[c]-v[f])*(k-f); }
+function sd(a){ if(a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)); }
+function fmt(s, signed, dec = 2){
+  if(s == null || isNaN(s)) return "—";
+  const sg = signed ? (s >= 0 ? "+" : "−") : (s < 0 ? "−" : "");
+  s = Math.abs(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  const xs = x.toFixed(dec).padStart(dec ? dec+3 : 2, "0");
+  if(h) return `${sg}${h}:${String(m).padStart(2,"0")}:${xs}`;
+  if(m) return `${sg}${m}:${xs}`;
+  return sg + x.toFixed(dec);
+}
+const fs = v => v != null && Math.abs(v) < 60 ? fmt(v) + " s" : fmt(v);
+const fmtAx = (v, st) => fmt(v, false, st < 1 ? 1 : 0);
+const fdate = d => d ? d.toLocaleDateString("fr-FR", {day:"numeric", month:"short", year:"numeric"}) : "";
+const fdt = d => d ? d.toLocaleString("fr-FR", {day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"}) : "date inconnue";
+
+/* ---------- lecture du .lss ---------- */
+function pt(t){ if(!t) return null; const m = /^(-)?(?:(\d+)\.)?(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(t.trim()); if(!m) return null;
+  const v = (+(m[2]||0))*86400 + (+m[3])*3600 + (+m[4])*60 + parseFloat(m[5]); return m[1] ? -v : v; }
+function pd(t){ if(!t) return null; const m = /^(\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+)$/.exec(t.trim()); return m ? new Date(Date.UTC(+m[3], +m[1]-1, +m[2], +m[4], +m[5], +m[6])) : null; }
+function parseLss(text){
+  const doc = new DOMParser().parseFromString(text, "application/xml");
+  const root = doc.documentElement;
+  if(doc.querySelector("parsererror") || root.nodeName !== "Run") throw new Error("ce fichier n'est pas un .lss de LiveSplit");
+  const kid = (el, n) => el ? [...el.children].find(c => c.nodeName === n) : null;
+  const kids = (el, n) => el ? [...el.children].filter(c => c.nodeName === n) : [];
+  const tt = el => ({real: pt(kid(el,"RealTime")?.textContent), game: pt(kid(el,"GameTime")?.textContent)});
+  const attempts = new Map();
+  for(const a of (kid(root,"AttemptHistory")?.children || [])){
+    const id = parseInt(a.getAttribute("id")); if(isNaN(id)) continue;
+    attempts.set(id, {id, date: pd(a.getAttribute("started")), ...tt(a)});
+  }
+  const segments = kids(kid(root,"Segments"), "Segment").map((s, i) => {
+    const pbEl = kids(kid(s,"SplitTimes"), "SplitTime").find(x => x.getAttribute("name") === "Personal Best");
+    const hist = new Map();
+    for(const t of kids(kid(s,"SegmentHistory"), "Time")){ const id = parseInt(t.getAttribute("id")); if(!isNaN(id)) hist.set(id, tt(t)); }
+    return {name: (kid(s,"Name")?.textContent || "").trim() || `Segment ${i+1}`, pb: pbEl ? tt(pbEl) : {real:null, game:null}, gold: tt(kid(s,"BestSegmentTime")), hist};
+  });
+  if(!segments.length) throw new Error("aucun segment dans ce fichier");
+  for(const s of segments) for(const id of s.hist.keys()) if(id > 0 && !attempts.has(id)) attempts.set(id, {id, date:null, real:null, game:null});
+  return {game: kid(root,"GameName")?.textContent.trim() || "Jeu inconnu", category: kid(root,"CategoryName")?.textContent.trim() || "", attempts: [...attempts.values()].sort((a,b)=>a.id-b.id), segments};
+}
+
+/* ---------- données d'exemple ---------- */
+function demo(){
+  let seed = 7; const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
+  const base = [["Prologue",62],["Forêt",145],["Château",210],["Boss 1",95],["Égouts",180],["Tour",240],["Boss final",130]];
+  const risk = [.12,.05,.08,.10,.03,.06,.04];
+  const segments = base.map(([name]) => ({name, pb:{real:null,game:null}, gold:{real:null,game:null}, hist:new Map()}));
+  const attempts = []; let d = Date.UTC(2026,5,2,18), pb = Infinity;
+  for(let i = 1; i <= 420; i++){
+    const skill = 1.15 - .12*Math.min(i,320)/320; let tot = 0, tg = 0, dead = false; const times = [];
+    for(let k = 0; k < base.length; k++){
+      if(rnd() < risk[k]){ dead = true; break; }
+      const v = base[k][1]*skill*(.96 + rnd()*.14) + (rnd() < .08 ? 5 + rnd()*20 : 0), g = v*.94;
+      segments[k].hist.set(i, {real:v, game:g}); times.push([v,g]); tot += v; tg += g;
+      const G = segments[k].gold; if(G.real == null || v < G.real) segments[k].gold = {real:v, game:g};
+    }
+    attempts.push({id:i, date:new Date(d), real: dead ? null : tot, game: dead ? null : tg});
+    d += (rnd() < .15 ? 20 : 1) * (20 + rnd()*40) * 6e4;
+    if(!dead && tot < pb){ pb = tot; let a = 0, b = 0; times.forEach(([v,g], k) => { a += v; b += g; segments[k].pb = {real:a, game:b}; }); }
+  }
+  return {game:"Jeu d'exemple", category:"Any%", attempts, segments};
+}
+
+/* ---------- analyse ---------- */
+function analyse(R, method, period, win){
+  const n = R.segments.length;
+  let atts = R.attempts;
+  if(period !== "all"){
+    const last = Math.max(...atts.filter(a => a.date).map(a => +a.date));
+    atts = isFinite(last) ? atts.filter(a => a.date && +a.date >= last - period*864e5) : atts;
+  }
+  const ids = new Set(atts.map(a => a.id));
+  const runs = atts.map(a => {
+    let reached = -1; R.segments.forEach((s, i) => { if(s.hist.has(a.id)) reached = i; });
+    const f = a[method], done = f != null && f > 0;
+    return {id:a.id, date:a.date, final: done ? f : null, done, died: done ? null : Math.min(n-1, reached+1),
+            segs: done ? R.segments.map(s => s.hist.get(a.id)?.[method] ?? null) : null};
+  });
+  const done = runs.filter(r => r.done);
+  let best = Infinity, pbs = 0; const fin = [];
+  done.forEach((r, i) => { r.n = i+1; r.isPb = r.final < best; if(r.isPb){ best = r.final; pbs++; } r.pbAt = best; fin.push(r.final); const w = fin.slice(-win); r.roll = mean(w); });
+  [...done].sort((a,b) => a.final-b.final).forEach((r, i) => r.rank = i+1);
+  const allGold = R.segments.map(s => { const g = s.gold[method]; if(g != null && g > 0) return g; const v = [...s.hist.values()].map(h => h[method]).filter(x => x > 0); return v.length ? Math.min(...v) : null; });
+  let prev = 0;
+  const segs = R.segments.map((s, i) => {
+    const pts = [...s.hist].filter(([id, h]) => (period === "all" || ids.has(id)) && h[method] > 0).sort((a,b) => a[0]-b[0]).map(([id, h]) => ({id, v:h[method]}));
+    const vals = pts.map(p => p.v);
+    const reached = runs.filter(r => r.done || r.died >= i).length, resets = runs.filter(r => r.died === i).length;
+    let pbSeg = null; const pbs_ = s.pb[method]; if(pbs_ != null){ pbSeg = pbs_ - prev; prev = pbs_; }
+    const m = vals.length ? mean(vals) : null, gold = allGold[i];
+    return {i, name:s.name, pts, n:vals.length, gold, pbSeg, mean:m, med:median(vals), worst: vals.length ? Math.max(...vals) : null, sd:sd(vals),
+            loss: m != null && gold != null ? m - gold : null, reached, resets, rate: reached ? resets/reached*100 : 0};
+  });
+  return {runs, done, segs, pbs, pb: fin.length ? Math.min(...fin) : null, worst: fin.length ? Math.max(...fin) : null,
+    mean: fin.length ? mean(fin) : null, med: median(fin), sd: sd(fin), p25: pct(fin,25), p75: pct(fin,75),
+    last: fin.length ? mean(fin.slice(-win)) : null, sob: allGold.every(g => g != null) ? allGold.reduce((a,b) => a+b, 0) : null};
+}
+
+/* ---------- état ---------- */
+const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null};
+function seg(id, key, cb){
+  $(id).addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return;
+    $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    S[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; cb ? cb() : render(); });
+}
+seg("#method", "method", () => { S.sel = null; render(); });
+seg("#period", "period", () => { S.sel = null; render(); });
+seg("#win", "win");
+seg("#rankTab", "rank", renderRank);
+function setMethod(m){ S.method = m; $("#method").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m)); }
+
+/* ---------- direct (livesplit_live.py) ---------- */
+function mergeLive(R, live){
+  let next = Math.max(0, ...R.attempts.map(a => a.id)) + 1;
+  for(const L of live){
+    const m = L.method === "game" ? "game" : "real", id = next++;
+    R.attempts.push({id, date: new Date(L.started), real: null, game: null, [m]: L.final, uid: L.uid});
+    const upto = L.final != null ? R.segments.length : Math.min(L.died ?? 0, R.segments.length);
+    for(let i = 0; i < upto; i++){
+      const v = L.segs[i] ?? null, s = R.segments[i];
+      s.hist.set(id, {real: null, game: null, [m]: v});
+      if(v > 0 && (s.gold[m] == null || v < s.gold[m])) s.gold = {...s.gold, [m]: v};
+    }
+    const n = R.segments.length, pbNow = n ? R.segments[n-1].pb[m] : null;
+    if(L.final != null && (pbNow == null || L.final < pbNow) && L.segs.length >= n && L.segs.every(v => v != null)){
+      let c = 0; R.segments.forEach((s, i) => { c += L.segs[i]; s.pb = {...s.pb, [m]: c}; });
+    }
+  }
+  return R;
+}
+let toastT;
+function toast(html){ const t = $("#toast"); t.innerHTML = html; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 9000); }
+function pill(st){
+  const p = $("#pill"); p.hidden = false;
+  p.classList.toggle("off", !st || !st.connected); p.classList.toggle("run", !!st && st.phase === "Running");
+  $("#pillT").textContent = !st ? "Programme arrêté" : !st.connected ? "LiveSplit non connecté" :
+    st.phase === "Running" ? `En direct · ${st.split || ""} · ${fmt(st.time, false, 1)}` :
+    st.phase === "Paused" ? `En pause · ${st.split || ""}` : st.phase === "Ended" ? "Run finie · en attente du reset" : "En direct · prêt";
+}
+async function live(){
+  let v = -1, known = null, first = true;
+  const tick = async () => {
+    try {
+      const j = await (await fetch("/api/version", {cache: "no-store"})).json();
+      pill(j.status);
+      if(j.v !== v){
+        const d = await (await fetch("/api/data", {cache: "no-store"})).json(); v = d.v;
+        let R; try { R = parseLss(d.lss); } catch(e){ setNote("Impossible de lire " + esc(d.name) + " : " + esc(e.message), true); return; }
+        mergeLive(R, d.live);
+        const fresh = known ? d.live.filter(L => !known.has(L.uid)) : [];
+        known = new Set(d.live.map(L => L.uid));
+        if(first){ const lm = d.live.length ? d.live[d.live.length-1].method : (R.attempts.some(a => a.game > 0) && !R.attempts.some(a => a.real > 0) ? "game" : null); if(lm) setMethod(lm); first = false; }
+        S.files = [{name: d.name, R, live: true}]; S.cur = 0; fillSelect();
+        const L = fresh[fresh.length-1];
+        if(L){ if(L.method !== S.method) setMethod(L.method); if(L.final != null) S.sel = R.attempts.find(a => a.uid === L.uid)?.id ?? S.sel; }
+        render();
+        setNote(R.attempts.length ? "" : `<b>${esc(R.game)}</b> : aucune run pour l'instant. Lance une run dans LiveSplit, la page se met à jour toute seule à la fin ou au reset.`);
+        if(L){
+          if(L.final != null){ const A = S.A, r = A.done.find(x => x.final === L.final), d2 = A.mean != null ? L.final - A.mean : null;
+            toast(`Run finie en <b class="${r && r.isPb ? "o" : "g"}">${fmt(L.final)}</b>${r && r.isPb ? " · nouveau PB" : ""}${d2 != null && A.done.length > 1 ? ` · ${fmt(d2, true)} sur ta moyenne` : ""}`); }
+          else toast(`Reset pendant <b class="r">${esc(R.segments[L.died]?.name ?? "?")}</b>`);
+        }
+      }
+    } catch(e){ pill(null); }
+    finally { setTimeout(tick, 1000); }
+  };
+  tick();
+}
+
+const tip = $("#tip");
+function showTip(html, x, y){ tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect();
+  let L = x + 14, T = y + 14; if(L + r.width > innerWidth - 8) L = x - r.width - 14; if(T + r.height > innerHeight - 8) T = y - r.height - 14;
+  tip.style.left = Math.max(8, L) + "px"; tip.style.top = Math.max(8, T) + "px"; }
+const hideTip = () => tip.hidden = true;
+
+function timeTicks(lo, hi, px){
+  const want = Math.max(3, Math.min(7, Math.floor(px/55)));
+  const steps = [.1,.2,.5,1,2,5,10,15,30,60,120,300,600,900,1800,3600,7200,14400];
+  const st = steps.find(s => (hi-lo)/s <= want) || 14400, out = [];
+  for(let v = Math.ceil(lo/st)*st; v <= hi + 1e-9; v += st) out.push(+v.toFixed(3));
+  return {ticks:out, st};
+}
+function intTicks(n, px){ const want = Math.max(2, Math.floor(px/70)); const st = [1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(s => n/s <= want) || 5000;
+  const o = [1]; for(let v = st; v <= n; v += st) if(v > 1) o.push(v); return o; }
+
+/* ---------- graphique principal ---------- */
+function drawRuns(){
+  const svg = $("#cRuns"), A = S.A, D = A.done, W = svg.clientWidth, H = svg.clientHeight;
+  if(!D.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">Aucune run finie sur cette période</text>`; svg.onpointermove = svg.onclick = null; return; }
+  const m = {l:62, r:14, t:12, b:30}, iw = W-m.l-m.r, ih = H-m.t-m.b;
+  let lo = A.pb, hi = A.worst; const pad = (hi-lo)*.06 || 5; lo -= pad; hi += pad;
+  const n = D.length, X = i => m.l + (n > 1 ? (i)/(n-1) : .5)*iw, Y = v => m.t + (hi-v)/(hi-lo)*ih;
+  const {ticks, st} = timeTicks(lo, hi, ih);
+  let g = ticks.map(v => `<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${fmtAx(v, st)}</text>`).join("");
+  g += intTicks(n, iw).map(k => `<text x="${X(k-1)}" y="${H-8}" text-anchor="middle">${k}</text>`).join("");
+  let pb = `M${X(0)},${Y(D[0].pbAt)}`; D.forEach((r, i) => { if(i) pb += `H${X(i)}V${Y(r.pbAt)}`; }); pb += `H${X(n-1)}`;
+  const avg = D.map((r, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(r.roll).toFixed(1)}`).join("");
+  const rr = n > 400 ? 2.5 : n > 150 ? 3.2 : 4;
+  const dots = D.map((r, i) => r.isPb ? "" : `<circle class="dot" cx="${X(i).toFixed(1)}" cy="${Y(r.final).toFixed(1)}" r="${rr}"/>`).join("");
+  const pbd = D.map((r, i) => r.isPb ? `<circle class="pbd" cx="${X(i)}" cy="${Y(r.final)}" r="${rr+2}"/>` : "").join("");
+  const si = D.findIndex(r => r.id === S.sel);
+  const sel = si >= 0 ? `<circle class="ring" cx="${X(si)}" cy="${Y(D[si].final)}" r="${rr+5}"/>` : "";
+  const last = D[n-1];
+  svg.innerHTML = g + dots + `<path class="avg" d="${avg}"/><path class="pb" d="${pb}"/>` + pbd + sel +
+    `<text class="lab" x="${W-m.r}" y="${Y(A.pb)+18}" text-anchor="end">PB ${fmt(A.pb)}</text><g id="hov"></g>`;
+  const hov = svg.querySelector("#hov");
+  const near = e => { const b = svg.getBoundingClientRect(); return Math.max(0, Math.min(n-1, Math.round(n > 1 ? (e.clientX-b.left-m.l)/iw*(n-1) : 0))); };
+  svg.onpointermove = e => { const i = near(e), r = D[i];
+    hov.innerHTML = `<line class="cross" x1="${X(i)}" x2="${X(i)}" y1="${m.t}" y2="${H-m.b}"/><circle class="ring" cx="${X(i)}" cy="${Y(r.final)}" r="${rr+4}"/>`;
+    showTip(`<b>${fmt(r.final)}</b> ${r.isPb ? '<span class="gd">nouveau PB</span>' : ""}<br>run finie n°${r.n} · tentative ${r.id}<br>rang ${r.rank} sur ${n} · ${fmt(r.final-A.pb, true)} sur le PB<br><span class="mut">PB du moment ${fmt(r.pbAt)} · moyenne ${fmt(r.roll)}</span><br><span class="mut">${fdt(r.date)}</span>`, e.clientX, e.clientY); };
+  svg.onpointerleave = () => { hov.innerHTML = ""; hideTip(); };
+  svg.onclick = e => { S.sel = D[near(e)].id; drawRuns(); renderRun(); renderRank(); };
+}
+
+function drawHist(){
+  const svg = $("#cHist"), A = S.A, v = A.done.map(r => r.final), W = svg.clientWidth, H = svg.clientHeight;
+  if(!v.length){ svg.innerHTML = ""; $("#histS").textContent = ""; return; }
+  const lo = Math.min(...v), hi = Math.max(...v), nb = Math.max(6, Math.min(W < 420 ? 14 : 28, Math.round(Math.sqrt(v.length))+2));
+  const w = (hi-lo)/nb || 1, bins = Array.from({length:nb}, (_, i) => ({lo:lo+i*w, hi:lo+(i+1)*w, n:0}));
+  v.forEach(x => bins[Math.min(nb-1, Math.floor((x-lo)/w))].n++);
+  const mx = Math.max(...bins.map(b => b.n)), m = {l:34, r:10, t:22, b:30}, iw = W-m.l-m.r, ih = H-m.t-m.b, bw = iw/nb;
+  const Y = c => m.t + ih - c/mx*ih, XT = t => m.l + (t-lo)/(hi-lo || 1)*iw;
+  const yst = [1,2,5,10,20,50,100,200].find(s => mx/s <= 4) || 500; let g = "";
+  for(let c = 0; c <= mx; c += yst) g += `<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(c)}" y2="${Y(c)}"/><text x="${m.l-6}" y="${Y(c)+4}" text-anchor="end">${c}</text>`;
+  const {ticks, st} = timeTicks(lo, hi, iw*0.5);
+  g += ticks.map(t => `<text x="${XT(t)}" y="${H-8}" text-anchor="middle">${fmtAx(t, st)}</text>`).join("");
+  const bars = bins.map((b, i) => { if(!b.n) return ""; const x = m.l + i*bw + 1, h = ih*b.n/mx, y = m.t+ih-h, ww = Math.max(1, bw-2), r = Math.min(3, ww/2, h);
+    return `<path class="bar${i === 0 ? " on" : ""}" d="M${x},${m.t+ih}V${y+r}Q${x},${y} ${x+r},${y}H${x+ww-r}Q${x+ww},${y} ${x+ww},${y+r}V${m.t+ih}Z"/>`; }).join("");
+  const mxp = XT(A.mean);
+  svg.innerHTML = g + bars + `<line class="cross" x1="${mxp}" x2="${mxp}" y1="${m.t-6}" y2="${m.t+ih}" style="stroke:var(--ink)"/><text class="lab" x="${mxp}" y="${m.t-8}" text-anchor="middle">moyenne</text>`;
+  svg.onpointermove = e => { const b = svg.getBoundingClientRect(), i = Math.floor((e.clientX-b.left-m.l)/bw); if(i < 0 || i >= nb) return hideTip();
+    const k = bins[i]; showTip(`<b>${k.n} run${k.n > 1 ? "s" : ""}</b><br>entre ${fmt(k.lo)} et ${fmt(k.hi)}`, e.clientX, e.clientY); };
+  svg.onpointerleave = hideTip;
+  const inP = v.filter(x => x >= A.p25 && x <= A.p75).length;
+  $("#histS").textContent = `La moitié de tes runs finies tombe entre ${fmt(A.p25)} et ${fmt(A.p75)}, soit ${fs(A.p75-A.p25)} d'écart. En doré : la tranche de ton PB.`;
+}
+
+function drawSeg(){
+  const svg = $("#cSeg"), s = S.A.segs[S.seg], W = svg.clientWidth, H = svg.clientHeight;
+  if(!s || !s.pts.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">Pas de temps pour ce segment</text>`; return; }
+  const P = s.pts, n = P.length, m = {l:56, r:10, t:10, b:26}, iw = W-m.l-m.r, ih = H-m.t-m.b;
+  const vals = P.map(p => p.v); let lo = Math.min(s.gold ?? Infinity, ...vals), hi = pct(vals, 98); hi = Math.max(hi, s.mean); const pad = (hi-lo)*.08 || 1; lo -= pad; hi += pad;
+  const X = i => m.l + (n > 1 ? i/(n-1) : .5)*iw, Y = v => m.t + (hi-Math.min(v, hi))/(hi-lo)*ih;
+  const {ticks, st} = timeTicks(lo, hi, ih);
+  let g = ticks.map(v => `<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${fmtAx(v, st)}</text>`).join("");
+  const rr = n > 400 ? 2 : 3;
+  const dots = P.map((p, i) => `<circle class="dot" cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${rr}"${p.v > hi ? ' style="fill:var(--red)"' : ""}/>`).join("");
+  const w = Math.max(5, Math.round(n/15)); let acc = [];
+  const roll = P.map((p, i) => { acc.push(p.v); if(acc.length > w) acc.shift(); return `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(mean(acc)).toFixed(1)}`; }).join("");
+  svg.innerHTML = g + dots + `<path class="avg" d="${roll}"/>` + (s.gold != null ? `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(s.gold)}" y2="${Y(s.gold)}" style="stroke:var(--gold);stroke-width:2"/><text class="lab" x="${W-m.r}" y="${Y(s.gold)+17}" text-anchor="end">gold ${fmt(s.gold)}</text>` : "") +
+    `<text x="${m.l}" y="${H-6}">plus ancien</text><text x="${W-m.r}" y="${H-6}" text-anchor="end">plus récent</text>`;
+  svg.onpointermove = e => { const b = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n-1, Math.round((e.clientX-b.left-m.l)/iw*(n-1)))), p = P[i];
+    showTip(`<b>${fmt(p.v)}</b><br>tentative ${p.id}<br>${fmt(p.v - s.gold, true)} sur le gold`, e.clientX, e.clientY); };
+  svg.onpointerleave = hideTip;
+}
+
+/* ---------- rendu ---------- */
+function render(){
+  const F = S.files[S.cur], R = F.R;
+  S.A = analyse(R, S.method, S.period, S.win);
+  const A = S.A, D = A.done, filt = S.period !== "all";
+  if(S.sel == null || !D.find(r => r.id === S.sel)) S.sel = D.length ? D.reduce((a, b) => b.final < a.final ? b : a).id : null;
+  if(S.seg == null || S.seg >= A.segs.length) S.seg = A.segs.reduce((b, s) => (s.loss ?? -1) > (A.segs[b].loss ?? -1) ? s.i : b, 0);
+  $("#winL").textContent = S.win;
+  $("#tGame").textContent = R.game; $("#tCat").textContent = R.category;
+  $("#tAtt").textContent = `${A.runs.length} tentatives`;
+  $("#tPb").textContent = fmt(A.pb);
+  const pbRun = D.find(r => r.final === A.pb);
+  $("#tPbL").textContent = A.pb == null ? "aucune run finie" : `${filt ? "meilleure run de la période" : "PB"}${pbRun?.date ? " · " + fdate(pbRun.date) : ""}`;
+  const rows = [["Sum of best", fmt(A.sob), "gd"], ["Temps à gagner possible", A.sob != null && A.pb != null ? fmt(A.pb - A.sob) : "—"],
+    ["Moyenne", fmt(A.mean)], ["Médiane", fmt(A.med)], ["Pire run finie", fmt(A.worst)], ["Régularité", A.sd ? "± " + fmt(A.sd) : "—"],
+    [`${S.win} dernières runs`, fmt(A.last)], ["Runs finies", `${D.length} · ${A.runs.length ? (D.length/A.runs.length*100).toFixed(1) : 0} %`]];
+  $("#tRows").innerHTML = rows.map(([k, v, c]) => `<div><span>${esc(k)}</span><span class="${c || ""}">${esc(v)}</span></div>`).join("");
+
+  let h = "Pas encore de run finie ici", hs = "Change de période ou de méthode de temps.";
+  if(!R.attempts.length){ h = "Aucune tentative dans ce fichier pour l'instant"; hs = "LiveSplit n'a encore rien enregistré. Fais quelques runs, sauvegarde tes splits (clic droit → Save Splits), puis rouvre le fichier ici."; }
+  if(D.length){
+    if(D.length >= S.win*2){ const d = A.last - A.mean; h = d <= 0 ? `Tes ${S.win} dernières runs sont ${fs(-d)} plus rapides que ta moyenne` : `Tes ${S.win} dernières runs sont ${fs(d)} plus lentes que ta moyenne`; }
+    else h = `${D.length} run${D.length > 1 ? "s" : ""} finie${D.length > 1 ? "s" : ""}, meilleure en ${fmt(A.pb)}`;
+    const lastPb = [...D].reverse().find(r => r.isPb);
+    hs = `PB battu ${A.pbs} fois${filt ? " sur la période" : ""}, la dernière fois à la run finie n°${lastPb.n}${lastPb.date ? " (" + fdate(lastPb.date) + ")" : ""}. ${D.length - lastPb.n} runs finies depuis.`;
+  }
+  $("#head").textContent = h; $("#headSub").textContent = hs;
+
+  const mr = Math.max(1, ...A.segs.map(s => s.resets)), top = A.segs.reduce((b, s) => s.resets > A.segs[b].resets ? s.i : b, 0);
+  $("#resH").textContent = A.segs[top].resets ? `Tes runs meurent surtout dans ${A.segs[top].name}` : "Où tes runs meurent";
+  $("#resets").innerHTML = A.segs.map(s => `<span>${esc(s.name)}</span><div class="tr${s.i === top && s.resets ? " top" : ""}" style="width:${Math.max(s.resets ? 2 : 0, s.resets/mr*100)}%"></div><span class="v">${s.resets} <small>· ${s.rate.toFixed(0)} %</small></span>`).join("");
+
+  const ml = Math.max(.001, ...A.segs.map(s => s.loss ?? 0)), big = A.segs.reduce((b, s) => (s.loss ?? -1) > (A.segs[b].loss ?? -1) ? s.i : b, 0);
+  $("#splH").textContent = A.segs[big].loss != null ? `${A.segs[big].name} est le segment où tu perds le plus` : "Tes splits";
+  $("#splits").innerHTML = `<thead><tr><th>Segment</th><th>Gold</th><th class="hm">PB</th><th>Moyenne</th><th>Perte moy.</th><th class="hm">Régularité</th></tr></thead><tbody>` +
+    A.segs.map(s => `<tr data-i="${s.i}" class="${s.i === S.seg ? "sel" : ""}"><td>${esc(s.name)}</td><td data-l="Gold" class="gd">${fmt(s.gold)}</td><td class="hm">${fmt(s.pbSeg)}</td><td data-l="Moyenne">${fmt(s.mean)}</td>` +
+      `<td data-l="Perte moyenne"><span class="lb"><i style="width:${Math.max(2, (s.loss ?? 0)/ml*70)}px"></i>${fmt(s.loss, true)}</span></td><td class="hm">${s.sd ? "± " + fmt(s.sd) : "—"}</td></tr>`).join("") +
+    `</tbody><tfoot><tr><td>Total</td><td data-l="Sum of best" class="gd">${fmt(A.sob)}</td><td class="hm">${fmt(A.segs.reduce((a, s) => a + (s.pbSeg ?? 0), 0) || null)}</td><td data-l="Somme des moyennes">${fmt(A.segs.every(s => s.mean != null) ? A.segs.reduce((a, s) => a + s.mean, 0) : null)}</td><td data-l="Perte totale">${fmt(A.segs.reduce((a, s) => a + (s.loss ?? 0), 0), true)}</td><td class="hm"></td></tr></tfoot>`;
+  $("#splits").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { S.seg = +tr.dataset.i; $("#splits").querySelectorAll("tbody tr").forEach(x => x.classList.toggle("sel", x === tr)); renderSeg(); });
+
+  drawRuns(); drawHist(); renderSeg(); renderRun(); renderRank();
+}
+
+function renderSeg(){
+  const s = S.A.segs[S.seg];
+  $("#segH").textContent = s.loss != null ? `${s.name} : ${fs(s.loss)} perdues en moyenne sur ton gold` : s.name;
+  const st = [["Gold", fmt(s.gold)], ["PB", fmt(s.pbSeg)], ["Médiane", fmt(s.med)], ["Pire", fmt(s.worst)], ["Passages", s.n], ["Resets ici", `${s.resets} · ${s.rate.toFixed(0)} %`]];
+  $("#segStats").innerHTML = st.map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join("");
+  drawSeg();
+}
+
+function renderRun(){
+  const A = S.A, r = A.done.find(x => x.id === S.sel);
+  if(!r){ $("#runH").textContent = "Détail d'une run"; $("#runS").textContent = "Aucune run finie à afficher."; $("#runT").innerHTML = ""; return; }
+  $("#runH").textContent = `Run en ${fmt(r.final)}, ${r.rank === 1 ? "ta meilleure" : fmt(r.final - A.pb, true) + " sur le PB"}`;
+  $("#runS").textContent = `Tentative ${r.id} · ${fdt(r.date)} · rang ${r.rank} sur ${A.done.length}. Vert : plus rapide que ton PB sur ce segment, rouge : plus lent, doré : gold.`;
+  let cum = 0;
+  $("#runT").innerHTML = `<thead><tr><th>Segment</th><th>Temps</th><th>vs PB</th><th class="hm">vs gold</th><th>Split</th></tr></thead><tbody>` +
+    A.segs.map((s, i) => { const v = r.segs[i]; if(v != null) cum += v;
+      const isG = v != null && s.gold != null && v <= s.gold + .0005, dp = v != null && s.pbSeg != null ? v - s.pbSeg : null;
+      return `<tr><td>${esc(s.name)}</td><td data-l="Temps" class="${isG ? "gd" : ""}">${v == null ? "sauté" : fmt(v)}</td><td data-l="vs PB" class="${isG ? "gd" : dp == null || Math.abs(dp) < .005 ? "mut" : dp < 0 ? "dn" : "up"}">${dp != null && Math.abs(dp) < .005 ? "=" : fmt(dp, true)}</td><td class="mut hm">${v == null ? "—" : fmt(v - s.gold, true)}</td><td data-l="Split">${v == null ? "—" : fmt(cum)}</td></tr>`; }).join("") + "</tbody>";
+}
+
+function renderRank(){
+  const A = S.A, list = [...A.done].sort((a, b) => S.rank === "best" ? a.final - b.final : b.final - a.final).slice(0, Math.max(6, A.segs.length + 1));
+  $("#rank").innerHTML = `<thead><tr><th>#</th><th>Temps</th><th>vs PB</th><th>Date</th></tr></thead><tbody>` +
+    list.map(r => `<tr data-id="${r.id}" class="${r.id === S.sel ? "sel" : ""}"><td>${r.rank}</td><td>${fmt(r.final)}</td><td class="mut">${fmt(r.final - A.pb, true)}</td><td class="mut">${r.date ? fdate(r.date) : "—"}</td></tr>`).join("") + "</tbody>";
+  $("#rank").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { S.sel = +tr.dataset.id; drawRuns(); renderRun(); renderRank(); });
+}
+
+/* ---------- fichiers ---------- */
+function setNote(html, err){ const n = $("#note"); n.innerHTML = html; n.classList.toggle("err", !!err); n.hidden = !html; }
+function fillSelect(){
+  const sel = $("#fileSel"); sel.hidden = S.files.length < 2;
+  sel.innerHTML = S.files.map((f, i) => `<option value="${i}">${esc(f.R.game)}${f.R.category ? " · " + esc(f.R.category) : ""}</option>`).join("");
+  sel.value = S.cur;
+}
+$("#fileSel").onchange = e => { S.cur = +e.target.value; S.sel = S.seg = null; render(); };
+async function load(list){
+  const ok = [], bad = [];
+  for(const f of list){ try { const text = await f.text(); ok.push({name:f.name, text, R:parseLss(text)}); } catch(e){ bad.push(`${f.name} : ${e.message}`); } }
+  if(ok.length){
+    const real = S.files.filter(f => !f.demo).filter(f => !ok.some(o => o.name === f.name));
+    S.files = [...real, ...ok]; S.cur = S.files.length - ok.length; S.sel = S.seg = null;
+    try { const keep = S.files.map(({name, text}) => ({name, text})); if(JSON.stringify(keep).length < 4.5e6) localStorage.setItem("lsstats", JSON.stringify(keep)); } catch(e){}
+    fillSelect(); render();
+    const R = S.files[S.cur].R, hasGame = R.attempts.some(a => a.game > 0);
+    setNote(bad.length ? esc(bad.join(" · ")) : !R.attempts.length ? `<b>${esc(R.game)}${R.category ? " · " + esc(R.category) : ""}</b> est bien lu, mais il ne contient encore aucune tentative : 0 essai, pas de PB, pas de gold.` : (hasGame || S.method === "real" ? "" : "Ce fichier n'a pas de Game Time : passe en <b>Real Time</b>."), !!bad.length);
+  } else if(bad.length) setNote("Impossible de lire " + esc(bad.join(" · ")), true);
+}
+$("#file").onchange = e => { load([...e.target.files]); e.target.value = ""; };
+let dc = 0;
+addEventListener("dragenter", e => { e.preventDefault(); dc++; $("#drop").hidden = false; });
+addEventListener("dragleave", () => { if(--dc <= 0){ dc = 0; $("#drop").hidden = true; } });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { e.preventDefault(); dc = 0; $("#drop").hidden = true; if(e.dataTransfer.files.length) load([...e.dataTransfer.files]); });
+
+if(window.LS_LIVE){ $("#liveHint").hidden = true; $(".open").hidden = true; setNote("Connexion au programme…"); live(); }
+else {
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem("lsstats") || "[]"); } catch(e){}
+for(const f of saved){ try { S.files.push({name:f.name, text:f.text, R:parseLss(f.text)}); } catch(e){} }
+if(!S.files.length){
+  S.files = [{demo:true, R:demo()}];
+  setNote("Ce sont des <b>runs d'exemple</b>. Clique sur « Ouvrir un .lss » ou glisse ton fichier de splits n'importe où sur la page. Dans LiveSplit : clic droit → Save Splits, puis prends le fichier .lss.");
+} else setNote("");
+fillSelect(); render();
+}
+let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if(S.A){ drawRuns(); drawHist(); drawSeg(); } }, 60); });
+ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg"));
+}
+</script>
+</body></html>
