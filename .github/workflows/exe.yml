@@ -1,0 +1,62 @@
+name: StatsLiveSplit.exe
+
+# Construit l'exécutable Windows. Pousser un tag vX.Y.Z publie aussi une release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer PyInstaller
+        run: python -m pip install pyinstaller==6.11.1
+
+      - name: Construire le .exe
+        run: >
+          pyinstaller --onefile --console --noconfirm
+          --name StatsLiveSplit
+          --icon assets/icon.ico
+          --add-data "livesplit-stats.html;."
+          livesplit_live.py
+
+      - name: Tester le .exe
+        shell: pwsh
+        run: |
+          @'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <Run version="1.7.0"><GameName>Test CI</GameName><CategoryName>Any%</CategoryName><AttemptHistory /><Segments><Segment><Name>A</Name><SplitTimes /><BestSegmentTime /><SegmentHistory /></Segment></Segments></Run>
+          '@ | Set-Content test.lss -Encoding utf8
+          $p = Start-Process dist/StatsLiveSplit.exe -ArgumentList 'test.lss', '--no-open' -PassThru
+          Start-Sleep -Seconds 10
+          try {
+            $page = (Invoke-WebRequest http://localhost:8642/ -UseBasicParsing).Content
+            $data = (Invoke-WebRequest http://localhost:8642/api/data -UseBasicParsing).Content
+          } finally {
+            Stop-Process -Id $p.Id -Force
+          }
+          if ($page -notmatch 'LS_LIVE') { throw 'la page du tableau de bord ne sort pas' }
+          if ($data -notmatch 'Test CI') { throw 'le .lss de test n''est pas lu' }
+          Write-Host 'StatsLiveSplit.exe fonctionne'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StatsLiveSplit
+          path: dist/StatsLiveSplit.exe
+
+      - name: Publier la release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" dist/StatsLiveSplit.exe --title "Stats LiveSplit $env:GITHUB_REF_NAME" --notes-file .github/release-notes.md

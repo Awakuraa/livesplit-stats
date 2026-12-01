@@ -1,10 +1,6 @@
 @echo off
-if "%~1"=="" (
-  echo Glisse ton fichier .lss sur lancer.bat
-  pause
-  exit /b
-)
+rem Glisse ton fichier .lss sur ce lanceur, ou double-clique pour reprendre le dernier utilise.
 set PY=python
 where py >nul 2>nul && set PY=py
-%PY% "%~dp0livesplit_live.py" "%~1"
+%PY% "%~dp0livesplit_live.py" %*
 pause

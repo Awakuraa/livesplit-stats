@@ -4,18 +4,39 @@ Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane
 
 ![Aperçu du tableau de bord](docs/apercu.png)
 
-## Ce qu'il faut
+## Le plus simple : StatsLiveSplit.exe
+
+1. Télécharge **StatsLiveSplit.exe** dans les [Releases](../../releases/latest). Pas besoin d'installer Python.
+2. Dans LiveSplit : clic droit → **Control → Start TCP Server**.
+3. Double-clique sur **StatsLiveSplit.exe**. La première fois, choisis ton fichier `.lss` : il s'en souviendra.
+4. La page s'ouvre et se met à jour à chaque fin de run ou reset. Laisse la fenêtre noire ouverte pendant que tu joues.
+
+Pour changer de fichier, glisse un autre `.lss` sur l'exe. Si Windows affiche « Windows a protégé votre ordinateur » (le programme n'est pas signé) : **Informations complémentaires → Exécuter quand même**.
+
+L'exe est construit par GitHub Actions (`.github/workflows/exe.yml`). Pour en publier une nouvelle version, pousse un tag :
+
+```bash
+git tag v1.1.0
+```
+
+```bash
+git push origin v1.1.0
+```
+
+## Avec Python
+
+### Ce qu'il faut
 
 - [Python 3.8+](https://www.python.org/downloads/) (sous Windows, coche « Add Python to PATH » à l'installation). Aucune autre dépendance.
 - LiveSplit, avec ton fichier de splits `.lss`.
 
-## Stats en direct
+### Stats en direct
 
 1. Dans LiveSplit : clic droit → **Control → Start TCP Server**.
    Sur une ancienne version, ajoute d'abord le composant « LiveSplit Server » à ton layout, puis **Control → Start Server**.
-2. Lance le programme avec ton fichier de splits :
-   - sous Windows, glisse ton `.lss` sur **`lancer.bat`** ;
-   - ou en ligne de commande :
+2. Lance le programme :
+   - sous Windows, double-clique sur **`lancer.bat`** ou glisse ton `.lss` dessus ;
+   - ou en ligne de commande (sans fichier, il reprend le dernier utilisé ou ouvre une fenêtre pour le choisir) :
      ```bash
      python livesplit_live.py "chemin/vers/Celeste - Any%.lss"
      ```
@@ -29,16 +50,17 @@ Options :
 
 | Option | Rôle | Défaut |
 |---|---|---|
+| `--choisir` | choisir un autre `.lss` que le dernier utilisé | |
 | `--port` | port du tableau de bord | `8642` |
 | `--livesplit` | adresse du serveur LiveSplit | `localhost:16834` |
 | `--method` | méthode de temps si la détection échoue (`real` ou `game`) | `real` |
 | `--no-open` | ne pas ouvrir le navigateur | |
 
-## Sans rien lancer
+### Sans rien lancer
 
 Ouvre `livesplit-stats.html` dans ton navigateur et glisse ton `.lss` dessus. Le fichier est lu dans le navigateur, rien n'est envoyé. Tu peux en glisser plusieurs (un par jeu ou catégorie) et passer de l'un à l'autre.
 
-## En ligne de commande
+### En ligne de commande
 
 ```bash
 python livesplit_stats.py "chemin/vers/ton fichier.lss" --method game --top 15
@@ -56,7 +78,9 @@ Affiche le résumé dans le terminal et écrit un rapport HTML plus `runs.csv` e
 
 | Fichier | Rôle |
 |---|---|
-| `livesplit_live.py` | suit LiveSplit en direct et sert le tableau de bord |
+| `livesplit_live.py` | suit LiveSplit en direct et sert le tableau de bord (c'est aussi le code de l'exe) |
 | `livesplit-stats.html` | le tableau de bord (marche aussi seul, par glisser-déposer) |
-| `lancer.bat` | lanceur Windows : glisse ton `.lss` dessus |
+| `lancer.bat` | lanceur Windows (avec Python installé) |
 | `livesplit_stats.py` | version ligne de commande, avec export CSV |
+| `assets/icon.ico` | icône de l'exe |
+| `.github/workflows/exe.yml` | construit et publie StatsLiveSplit.exe |
