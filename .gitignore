@@ -1,7 +1,7 @@
-# runs enregistrées en direct
+# runs recorded live
 *.live.json
 *.live.json.tmp
-# rapports générés par livesplit_stats.py
+# reports written by livesplit_stats.py
 *_stats/
 __pycache__/
 *.pyc

@@ -1,5 +1,5 @@
 @echo off
-rem Glisse ton fichier .lss sur ce lanceur, ou double-clique pour reprendre le dernier utilise.
+rem Drop your .lss file on this launcher, or double-click it to reuse the last one.
 set PY=python
 where py >nul 2>nul && set PY=py
 %PY% "%~dp0livesplit_live.py" %*

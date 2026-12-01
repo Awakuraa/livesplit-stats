@@ -1,7 +1,7 @@
 name: StatsLiveSplit.exe
 
-# Construit l'exécutable Windows à chaque changement du programme sur main.
-# Si la version du fichier VERSION n'a pas encore de release, elle est publiée.
+# Builds the Windows exe whenever the program changes on main.
+# If the version in VERSION has no release yet, it gets published.
 on:
   push:
     branches: [main]
@@ -27,10 +27,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Installer PyInstaller
+      - name: Install PyInstaller
         run: python -m pip install pyinstaller==6.11.1
 
-      - name: Construire le .exe
+      - name: Build the exe
         run: >
           pyinstaller --onefile --console --noconfirm
           --name StatsLiveSplit
@@ -38,14 +38,14 @@ jobs:
           --add-data "livesplit-stats.html;."
           livesplit_live.py
 
-      - name: Tester le .exe
+      - name: Test the exe
         shell: pwsh
         run: |
           @'
           <?xml version="1.0" encoding="UTF-8"?>
           <Run version="1.7.0"><GameName>Test CI</GameName><CategoryName>Any%</CategoryName><AttemptHistory /><Segments><Segment><Name>A</Name><SplitTimes /><BestSegmentTime /><SegmentHistory /></Segment></Segments></Run>
           '@ | Set-Content test.lss -Encoding utf8
-          $p = Start-Process dist/StatsLiveSplit.exe -ArgumentList 'test.lss', '--no-open' -PassThru
+          $p = Start-Process dist/StatsLiveSplit.exe -ArgumentList 'test.lss', '--no-open', '--lang', 'en' -PassThru
           Start-Sleep -Seconds 10
           try {
             $page = (Invoke-WebRequest http://localhost:8642/ -UseBasicParsing).Content
@@ -53,16 +53,16 @@ jobs:
           } finally {
             Stop-Process -Id $p.Id -Force
           }
-          if ($page -notmatch 'LS_LIVE') { throw 'la page du tableau de bord ne sort pas' }
-          if ($data -notmatch 'Test CI') { throw 'le .lss de test n''est pas lu' }
-          Write-Host 'StatsLiveSplit.exe fonctionne'
+          if ($page -notmatch 'LS_LIVE') { throw 'the dashboard page is not served' }
+          if ($data -notmatch 'Test CI') { throw 'the test .lss is not read' }
+          Write-Host 'StatsLiveSplit.exe works'
 
       - uses: actions/upload-artifact@v4
         with:
           name: StatsLiveSplit
           path: dist/StatsLiveSplit.exe
 
-      - name: Publier la release
+      - name: Publish the release
         if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
@@ -71,7 +71,7 @@ jobs:
           $v = 'v' + (Get-Content VERSION -Raw).Trim()
           gh release view $v *> $null
           if ($LASTEXITCODE -eq 0) {
-            Write-Host "$v existe déjà : change VERSION pour publier une nouvelle release."
+            Write-Host "$v already exists: change VERSION to publish a new release."
             exit 0
           }
           gh release create $v dist/StatsLiveSplit.exe --target $env:GITHUB_SHA --title "Stats LiveSplit $v" --notes-file .github/release-notes.md

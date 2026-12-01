@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
 """
-livesplit_live.py — tes stats LiveSplit qui se mettent à jour toutes seules.
+livesplit_live.py: your LiveSplit stats, updated by themselves.
 
-Le programme se connecte au serveur TCP de LiveSplit, enregistre chaque run
-(finie ou resetée) au moment où elle se termine, et sert le tableau de bord
-sur http://localhost:8642. La page se rafraîchit d'elle-même après chaque run.
+Connects to LiveSplit's TCP server, records every run (finished or reset) as
+soon as it ends, and serves the dashboard on http://localhost:8642. The page
+refreshes itself after every run. This is also the source of StatsLiveSplit.exe.
 
-Avant de lancer :
-  LiveSplit 1.8+ : clic droit -> Control -> Start TCP Server
-  LiveSplit plus ancien : ajoute le composant « LiveSplit Server » à ton layout,
-                          puis clic droit -> Control -> Start Server
+Before starting:
+  LiveSplit 1.8+: right-click -> Control -> Start TCP Server
+  Older LiveSplit: add the "LiveSplit Server" component to your layout,
+                   then right-click -> Control -> Start Server
 
-Usage :
-  python livesplit_live.py "C:/chemin/vers/Celeste - Any%.lss"
-  (sous Windows tu peux aussi glisser ton .lss sur ce fichier)
+Usage:
+  python livesplit_live.py "C:/path/to/Celeste - Any%.lss"
+  python livesplit_live.py              (reuses the last file, or opens a picker)
+  python livesplit_live.py --lang fr    (en or fr, remembered)
 
-Les runs enregistrées en direct sont gardées dans « <ton fichier>.live.json ».
-Quand tu sauvegardes tes splits dans LiveSplit, celles qui sont déjà dans le
-.lss sont retirées automatiquement pour ne pas être comptées deux fois.
+Runs recorded live are kept in "<your file>.live.json". When you save your
+splits in LiveSplit, the ones already in the .lss are removed from it so they
+are not counted twice.
 
-Aucune dépendance : Python 3.8+ standard.
+No dependencies: standard Python 3.8+.
 """
 import argparse
 import json
@@ -34,7 +35,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FROZEN = getattr(sys, "frozen", False)  # lancé depuis StatsLiveSplit.exe
+FROZEN = getattr(sys, "frozen", False)  # running as StatsLiveSplit.exe
 PAGE = os.path.join(getattr(sys, "_MEIPASS", HERE), "livesplit-stats.html")
 LANG = "en"
 MSG = {
@@ -116,7 +117,7 @@ def _(key, **kw):
 
 
 def detect_lang():
-    """Langue de Windows (ou du système) : fr si elle est française, en sinon."""
+    """French if the Windows (or system) language is French, English otherwise."""
     try:
         import ctypes
         if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x0C:
@@ -134,7 +135,7 @@ RUNNING = ("Running", "Paused")
 
 
 def parse_time(text):
-    """Lit les temps renvoyés par LiveSplit : '1:23:45.67', '23:45,67', '−0.50', '1.02:03:04.5', '-' ..."""
+    """Parses times sent by LiveSplit: '1:23:45.67', '23:45,67', '−0.50', '1.02:03:04.5', '-' ..."""
     if text is None:
         return None
     s = text.strip().replace("\u2212", "-").replace(",", ".")
@@ -166,7 +167,7 @@ def from_iso(s):
 
 
 class LiveSplit:
-    """Client minimal du serveur TCP de LiveSplit (une commande, une ligne de réponse)."""
+    """Minimal client for LiveSplit's TCP server (one command, one response line)."""
 
     def __init__(self, host, port):
         self.host, self.port, self.sock, self.buf = host, port, None, b""
@@ -209,7 +210,7 @@ class Tracker(threading.Thread):
         self.cur = None
         self.prev_phase = None
         self.skip_until_reset = False
-        self.has_rg = None  # getcurrentrealtime / getcurrentgametime disponibles ?
+        self.has_rg = None  # are getcurrentrealtime / getcurrentgametime available?
         self.last_method = None
         self.next_uid = 1
         if os.path.isfile(store):
@@ -221,7 +222,7 @@ class Tracker(threading.Thread):
                 print(_("store_bad", store=store))
         self.reload_lss(force=True)
 
-    # ---------- fichier .lss ----------
+    # ---------- .lss file ----------
     def reload_lss(self, force=False):
         try:
             mtime = os.path.getmtime(self.lss)
@@ -245,7 +246,7 @@ class Tracker(threading.Thread):
                 pass
         with self.lock:
             self.lss_text, self.lss_mtime, self.names = text, mtime, names
-            if starts:  # tout ce qui a commencé avant la dernière tentative sauvegardée est déjà dans le .lss
+            if starts:  # anything started before the last saved attempt is already in the .lss
                 cut = max(starts) + timedelta(seconds=3)
                 before = len(self.records)
                 self.records = [r for r in self.records if from_iso(r["started"]) > cut]
@@ -262,7 +263,7 @@ class Tracker(threading.Thread):
             json.dump(self.records, f, ensure_ascii=False, indent=1)
         os.replace(tmp, self.store)
 
-    # ---------- enregistrement ----------
+    # ---------- recording ----------
     def add_record(self, final, died):
         c = self.cur
         n = len(self.names)
@@ -349,7 +350,7 @@ class Tracker(threading.Thread):
         now_t = parse_time(ls.cmd("getcurrenttime"))
         running = phase in RUNNING
 
-        # reset + nouveau départ entre deux lectures
+        # reset + new start between two polls
         c = self.cur
         if c and running and c["last_t"] is not None and now_t is not None and now_t < c["last_t"] - 1 and idx <= c["idx"]:
             if c["recorded"] is None:
@@ -361,7 +362,7 @@ class Tracker(threading.Thread):
             if running:
                 self.new_run(idx, now_t, attached=self.prev_phase is None)
             elif phase == "Ended" and self.prev_phase is None:
-                self.skip_until_reset = True  # run finie avant notre arrivée : on ne la connaît pas
+                self.skip_until_reset = True  # run finished before we connected: unknown to us
         if phase == "NotRunning":
             self.skip_until_reset = False
 
@@ -483,7 +484,7 @@ def save_config(cfg):
 
 
 def ask_lss():
-    """Fenêtre « Ouvrir » pour choisir le .lss ; repli sur une question dans la console."""
+    """File picker for the .lss; falls back to asking in the console."""
     try:
         import tkinter
         from tkinter import filedialog
@@ -503,13 +504,13 @@ def ask_lss():
 
 def fail(msg):
     print(f"\n  {msg}")
-    if FROZEN:  # sinon la fenêtre se ferme avant qu'on puisse lire
+    if FROZEN:  # otherwise the window closes before it can be read
         input(_("press_enter"))
     sys.exit(1)
 
 
 class Server(ThreadingHTTPServer):
-    # sous Windows, SO_REUSEADDR laisserait deux programmes écouter le même port
+    # on Windows, SO_REUSEADDR would let two programs listen on the same port
     allow_reuse_address = os.name != "nt"
     daemon_threads = True
 
@@ -560,7 +561,7 @@ def main():
         tr = Tracker(lss, os.path.splitext(lss)[0] + ".live.json", LiveSplit(host or "localhost", int(port)), a.method)
         srv = Server(("127.0.0.1", a.port), make_handler(tr, os.path.basename(lss)))
     except OSError:
-        # déjà lancé (port occupé) : on rouvre juste la page
+        # already running (port in use): just reopen the page
         print(_("running", url=url))
         if not a.no_open:
             webbrowser.open(url)

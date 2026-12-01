@@ -4,7 +4,7 @@
 
 All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment and where your runs die. The dashboard updates itself after every finished run or reset. Available in English and French.
 
-![Dashboard preview](docs/apercu.png)
+![Dashboard preview](docs/preview.png)
 
 ## The easy way: StatsLiveSplit.exe
 
@@ -29,7 +29,7 @@ The language follows Windows (French or English). Switch it with the **EN / FR**
 1. In LiveSplit: right-click → **Control → Start TCP Server**.
    On older versions, first add the “LiveSplit Server” component to your layout, then **Control → Start Server**.
 2. Start the program:
-   - on Windows, double-click **`lancer.bat`** or drop your `.lss` on it;
+   - on Windows, double-click **`start.bat`** or drop your `.lss` on it;
    - or from a terminal (without a file, it reuses the last one or opens a window to pick it):
      ```bash
      python livesplit_live.py "path/to/Celeste - Any%.lss"
@@ -53,13 +53,13 @@ Runs seen live are kept in `<your file>.live.json`, next to the `.lss`. When you
 
 Open `livesplit-stats.html` in your browser and drop your `.lss` on it. The file is read in the browser, nothing is uploaded. You can drop several (one per game or category) and switch between them.
 
-### Command line report (French only)
+### Command line report
 
 ```bash
 python livesplit_stats.py "path/to/your file.lss" --method game --top 15
 ```
 
-Prints a summary and writes an HTML report plus `runs.csv` and `segments.csv` (for Excel or Google Sheets) to `<your file>_stats/`.
+Prints a summary and writes `report.html` (the dashboard with your file already loaded) plus `runs.csv` and `segments.csv` (for Excel or Google Sheets) to `<your file>_stats/`. Add `--lang en` or `--lang fr` to force the language.
 
 ## Good to know
 
@@ -77,8 +77,8 @@ The exe is rebuilt by GitHub Actions (`.github/workflows/exe.yml`) whenever the 
 |---|---|
 | `livesplit_live.py` | follows LiveSplit live and serves the dashboard (also the exe's source) |
 | `livesplit-stats.html` | the dashboard (also works on its own, by drag and drop) |
-| `lancer.bat` | Windows launcher (with Python installed) |
-| `livesplit_stats.py` | command line report with CSV export |
+| `start.bat` | Windows launcher (with Python installed) |
+| `livesplit_stats.py` | one-off report: summary, dashboard and CSV export |
 | `assets/icon.ico` | exe icon |
 | `.github/workflows/exe.yml` | builds and publishes StatsLiveSplit.exe |
 | `VERSION` | number of the next release |
@@ -105,7 +105,7 @@ La langue suit celle de Windows (français ou anglais). Change-la avec les bouto
 Il faut [Python 3.8+](https://www.python.org/downloads/) (sous Windows, coche « Add Python to PATH » à l'installation), sans autre dépendance.
 
 1. Dans LiveSplit : clic droit → **Control → Start TCP Server** (sur une ancienne version, ajoute d'abord le composant « LiveSplit Server » à ton layout, puis **Control → Start Server**).
-2. Double-clique sur **`lancer.bat`** ou glisse ton `.lss` dessus, ou lance :
+2. Double-clique sur **`start.bat`** ou glisse ton `.lss` dessus, ou lance :
    ```bash
    python livesplit_live.py "chemin/vers/Celeste - Any%.lss"
    ```
@@ -116,7 +116,7 @@ Les runs vues en direct sont gardées dans `<ton fichier>.live.json`, à côté 
 
 **Sans rien lancer :** ouvre `livesplit-stats.html` dans ton navigateur et glisse ton `.lss` dessus. Le fichier est lu dans le navigateur, rien n'est envoyé.
 
-**En ligne de commande :** `python livesplit_stats.py "ton fichier.lss"` affiche un résumé et écrit un rapport HTML plus `runs.csv` et `segments.csv` dans `<ton fichier>_stats/`.
+**En ligne de commande :** `python livesplit_stats.py "ton fichier.lss"` affiche un résumé et écrit `report.html` (le tableau de bord avec ton fichier déjà chargé) plus `runs.csv` et `segments.csv` dans `<ton fichier>_stats/`.
 
 ### Bon à savoir
 

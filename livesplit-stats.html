@@ -219,7 +219,7 @@ function fmt(s, signed, dec = 2){
 const fs = v => v != null && Math.abs(v) < 60 ? fmt(v) + " s" : fmt(v);
 const fmtAx = (v, st) => fmt(v, false, st < 1 ? 1 : 0);
 
-/* ---------- langues ---------- */
+/* ---------- languages ---------- */
 const pl = (n, one, many) => n === 1 ? one : many;
 const I18N = {
   fr: {
@@ -319,7 +319,7 @@ const T = (k, ...a) => { const v = I18N[LANG][k] ?? I18N.fr[k]; return typeof v 
 const fdate = d => d ? d.toLocaleDateString(T("locale"), {day:"numeric", month:"short", year:"numeric"}) : "";
 const fdt = d => d ? d.toLocaleString(T("locale"), {day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"}) : T("unknownDate");
 
-/* ---------- lecture du .lss ---------- */
+/* ---------- reading the .lss ---------- */
 function pt(t){ if(!t) return null; const m = /^(-)?(?:(\d+)\.)?(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(t.trim()); if(!m) return null;
   const v = (+(m[2]||0))*86400 + (+m[3])*3600 + (+m[4])*60 + parseFloat(m[5]); return m[1] ? -v : v; }
 function pd(t){ if(!t) return null; const m = /^(\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+)$/.exec(t.trim()); return m ? new Date(Date.UTC(+m[3], +m[1]-1, +m[2], +m[4], +m[5], +m[6])) : null; }
@@ -347,7 +347,7 @@ function parseLss(text){
 }
 const gameName = R => R.demo ? T("demoGame") : (R.game || T("unknownGame"));
 
-/* ---------- données d'exemple ---------- */
+/* ---------- sample data ---------- */
 function demo(){
   let seed = 7; const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
   const base = [62, 145, 210, 95, 180, 240, 130];
@@ -370,7 +370,7 @@ function demo(){
 }
 function nameDemo(R){ if(R.demo) R.segments.forEach((s, k) => s.name = T("demoSegs")[k]); }
 
-/* ---------- analyse ---------- */
+/* ---------- analysis ---------- */
 function analyse(R, method, period, win){
   const n = R.segments.length;
   let atts = R.attempts;
@@ -405,7 +405,7 @@ function analyse(R, method, period, win){
     last: fin.length ? mean(fin.slice(-win)) : null, sob: allGold.every(g => g != null) ? allGold.reduce((a,b) => a+b, 0) : null};
 }
 
-/* ---------- état ---------- */
+/* ---------- state ---------- */
 const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null, note:null, status:undefined};
 function seg(id, key, cb){
   $(id).addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return;
@@ -440,7 +440,7 @@ function showNote(){
   n.classList.toggle("err", N.err); n.hidden = false;
 }
 
-/* ---------- direct (StatsLiveSplit.exe / livesplit_live.py) ---------- */
+/* ---------- live mode (StatsLiveSplit.exe / livesplit_live.py) ---------- */
 function mergeLive(R, live){
   let next = Math.max(0, ...R.attempts.map(a => a.id)) + 1;
   for(const L of live){
@@ -515,7 +515,7 @@ function timeTicks(lo, hi, px){
 function intTicks(n, px){ const want = Math.max(2, Math.floor(px/70)); const st = [1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(s => n/s <= want) || 5000;
   const o = [1]; for(let v = st; v <= n; v += st) if(v > 1) o.push(v); return o; }
 
-/* ---------- graphiques ---------- */
+/* ---------- charts ---------- */
 function drawRuns(){
   const svg = $("#cRuns"), A = S.A, D = A.done, W = svg.clientWidth, H = svg.clientHeight;
   if(!D.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">${T("noRunsPeriod")}</text>`; svg.onpointermove = svg.onclick = null; return; }
@@ -584,7 +584,7 @@ function drawSeg(){
   svg.onpointerleave = hideTip;
 }
 
-/* ---------- rendu ---------- */
+/* ---------- rendering ---------- */
 function render(){
   const F = S.files[S.cur], R = F.R;
   S.A = analyse(R, S.method, S.period, S.win);
@@ -654,7 +654,7 @@ function renderRank(){
   $("#rank").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { S.sel = +tr.dataset.id; drawRuns(); renderRun(); renderRank(); });
 }
 
-/* ---------- fichiers ---------- */
+/* ---------- files ---------- */
 function fillSelect(){
   const sel = $("#fileSel"); sel.hidden = S.files.length < 2;
   sel.innerHTML = S.files.map((f, i) => `<option value="${i}">${esc(gameName(f.R))}${f.R.category ? " · " + esc(f.R.category) : ""}</option>`).join("");
@@ -684,6 +684,14 @@ addEventListener("drop", e => { e.preventDefault(); dc = 0; $("#drop").hidden = 
 
 applyLang();
 if(window.LS_LIVE){ $("#liveHint").hidden = true; $(".open").hidden = true; setNote("connecting"); live(); }
+else if(window.LS_EMBED){
+  // report.html written by livesplit_stats.py: the .lss is embedded in the page
+  const E = window.LS_EMBED;
+  try { S.files = [{name: E.name, R: parseLss(E.lss)}]; } catch(e){ setNote("readErr", `${E.name} : ${e.message}`); }
+  if(E.method) setMethod(E.method);
+  if(E.window){ S.win = E.window; $("#win").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === S.win)); }
+  if(S.files.length){ fillSelect(); render(); if(!S.files[0].R.attempts.length) setNote("emptyNote", gameName(S.files[0].R)); }
+}
 else {
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem("lsstats") || "[]"); } catch(e){}
