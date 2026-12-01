@@ -77,6 +77,7 @@ The exe is rebuilt by GitHub Actions (`.github/workflows/exe.yml`) whenever the 
 |---|---|
 | `livesplit_live.py` | follows LiveSplit live and serves the dashboard (also the exe's source) |
 | `livesplit-stats.html` | the dashboard (also works on its own, by drag and drop) |
+| `index.html` | redirects to the dashboard (for GitHub Pages) |
 | `start.bat` | Windows launcher (with Python installed) |
 | `livesplit_stats.py` | one-off report: summary, dashboard and CSV export |
 | `assets/icon.ico` | exe icon |
