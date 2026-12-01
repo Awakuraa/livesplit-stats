@@ -12,7 +12,7 @@ Before starting:
                    then right-click -> Control -> Start Server
 
 Usage:
-  python livesplit_live.py "C:/path/to/Celeste - Any%.lss"
+  python livesplit_live.py "C:/path/to/MyGame - Any%.lss"
   python livesplit_live.py              (reuses the last file, or opens a picker)
   python livesplit_live.py --lang fr    (en or fr, remembered)
 

@@ -32,11 +32,11 @@ The language follows Windows (French or English). Switch it with the **EN / FR**
    - on Windows, double-click **`start.bat`** or drop your `.lss` on it;
    - or from a terminal (without a file, it reuses the last one or opens a window to pick it):
      ```bash
-     python livesplit_live.py "path/to/Celeste - Any%.lss"
+     python livesplit_live.py "path/to/MyGame - Any%.lss"
      ```
 3. The page opens on <http://localhost:8642>. Keep the program running while you play.
 
-After each finished or reset run, the page recalculates and shows a message (“Run finished in 1:03:44.97 · new PB”, “Reset in Old Site”). A badge at the top shows the run in progress.
+After each finished or reset run, the page recalculates and shows a message (“Run finished in 17:59.32 · new PB”, “Reset in Castle”). A badge at the top shows the run in progress.
 
 Runs seen live are kept in `<your file>.live.json`, next to the `.lss`. When you save your splits in LiveSplit, the ones already in the `.lss` are removed from that file so they aren't counted twice. The timing method (Real Time or Game Time) is detected automatically.
 
@@ -107,7 +107,7 @@ Il faut [Python 3.8+](https://www.python.org/downloads/) (sous Windows, coche «
 1. Dans LiveSplit : clic droit → **Control → Start TCP Server** (sur une ancienne version, ajoute d'abord le composant « LiveSplit Server » à ton layout, puis **Control → Start Server**).
 2. Double-clique sur **`start.bat`** ou glisse ton `.lss` dessus, ou lance :
    ```bash
-   python livesplit_live.py "chemin/vers/Celeste - Any%.lss"
+   python livesplit_live.py "chemin/vers/MyGame - Any%.lss"
    ```
    Sans fichier, il reprend le dernier utilisé ou ouvre une fenêtre pour le choisir.
 3. La page s'ouvre sur <http://localhost:8642>. Laisse le programme tourner pendant que tu joues.
