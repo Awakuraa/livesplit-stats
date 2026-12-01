@@ -97,6 +97,7 @@ tbody tr.sel{background:color-mix(in srgb,var(--blue) 12%,transparent)}
 .stats div{font-size:12px;color:var(--ink2)}
 .stats b{display:block;font:600 18px "Chakra Petch",sans-serif;color:var(--ink)}
 .tabs{margin:10px 0 6px}
+.lang button{min-width:38px;font-weight:600}
 #tip{position:fixed;pointer-events:none;z-index:9;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px rgb(0 0 0 / .18);max-width:260px}
 #tip b{font-family:"Chakra Petch",sans-serif;font-size:15px}
 #drop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 85%,transparent);border:3px dashed var(--green);font:600 26px "Chakra Petch",sans-serif}
@@ -119,21 +120,22 @@ footer p{margin:0 0 6px}
 <header><div class="wrap">
   <div class="brand"><i></i>Stats LiveSplit <span class="pill" id="pill" hidden><i></i><span id="pillT"></span></span></div>
   <div class="ctl">
-    <select id="fileSel" aria-label="Fichier de splits" hidden></select>
+    <select id="fileSel" hidden></select>
     <span class="seg" id="method"><button data-v="real" aria-pressed="true">Real Time</button><button data-v="game" aria-pressed="false">Game Time</button></span>
   </div>
-  <div class="ctl"><span class="lbl">Période</span>
-    <span class="seg" id="period"><button data-v="all" aria-pressed="true">Tout</button><button data-v="365">12 mois</button><button data-v="90">3 mois</button><button data-v="30">30 j</button><button data-v="7">7 j</button></span>
+  <div class="ctl"><span class="lbl" data-i="period"></span>
+    <span class="seg" id="period"><button data-v="all" aria-pressed="true" data-i="pAll"></button><button data-v="365" data-i="p365"></button><button data-v="90" data-i="p90"></button><button data-v="30" data-i="p30"></button><button data-v="7" data-i="p7"></button></span>
   </div>
-  <div class="ctl"><span class="lbl">Moyenne sur</span>
+  <div class="ctl"><span class="lbl" data-i="avgOver"></span>
     <span class="seg" id="win"><button data-v="5">5</button><button data-v="10" aria-pressed="true">10</button><button data-v="20">20</button><button data-v="50">50</button></span>
   </div>
-  <label class="open" for="file">Ouvrir un .lss</label>
+  <span class="seg lang" id="lang"><button data-v="en">EN</button><button data-v="fr">FR</button></span>
+  <label class="open" for="file" data-i="open"></label>
   <input type="file" id="file" accept=".lss,.xml" multiple hidden>
 </div></header>
 
 <main class="wrap">
-  <p class="note" id="note"></p>
+  <p class="note" id="note" hidden></p>
 
   <section class="hero">
     <div class="timer">
@@ -146,35 +148,35 @@ footer p{margin:0 0 6px}
     <div class="card">
       <h1 id="head"></h1>
       <p class="sub" id="headSub"></p>
-      <div class="legend"><span><i class="d" style="background:var(--dot)"></i>run finie</span><span><i class="d" style="background:var(--gold)"></i>nouveau PB</span><span><i style="background:var(--gold)"></i>PB du moment</span><span><i style="background:var(--blue)"></i>moyenne sur <span id="winL"></span> runs</span></div>
+      <div class="legend"><span><i class="d" style="background:var(--dot)"></i><span data-i="lgRun"></span></span><span><i class="d" style="background:var(--gold)"></i><span data-i="lgNewPb"></span></span><span><i style="background:var(--gold)"></i><span data-i="lgPbNow"></span></span><span><i style="background:var(--blue)"></i><span id="lgAvg"></span></span></div>
       <div class="fig"><svg id="cRuns"></svg></div>
-      <p class="sub">Clique sur un point pour voir le détail de la run.</p>
+      <p class="sub" data-i="clickPoint"></p>
     </div>
   </section>
 
   <div class="g2">
     <section class="card">
-      <h2 id="histH">Répartition des temps</h2>
+      <h2 data-i="histH"></h2>
       <p class="sub" id="histS"></p>
       <div class="fig s"><svg id="cHist"></svg></div>
     </section>
     <section class="card">
-      <h2 id="resH">Où tes runs meurent</h2>
-      <p class="sub">Resets pendant chaque segment, et la part des runs qui l'atteignent puis meurent dedans.</p>
+      <h2 id="resH"></h2>
+      <p class="sub" data-i="resSub"></p>
       <div class="hb" id="resets"></div>
     </section>
   </div>
 
   <div class="g3">
     <section class="card">
-      <h2 id="splH">Tes splits</h2>
-      <p class="sub">Perte moyenne = moyenne du segment moins ton gold. Clique sur un segment pour voir tout son historique.</p>
+      <h2 id="splH"></h2>
+      <p class="sub" data-i="splSub"></p>
       <div class="scroll"><table id="splits"></table></div>
     </section>
     <section class="card">
       <h2 id="segH"></h2>
       <div class="stats" id="segStats"></div>
-      <div class="legend"><span><i class="d" style="background:var(--dot)"></i>chaque passage</span><span><i style="background:var(--gold)"></i>gold</span><span><i style="background:var(--blue)"></i>moyenne glissante</span></div>
+      <div class="legend"><span><i class="d" style="background:var(--dot)"></i><span data-i="lgPass"></span></span><span><i style="background:var(--gold)"></i>gold</span><span><i style="background:var(--blue)"></i><span data-i="lgRoll"></span></span></div>
       <div class="fig s"><svg id="cSeg"></svg></div>
     </section>
   </div>
@@ -186,16 +188,16 @@ footer p{margin:0 0 6px}
       <div class="scroll"><table id="runT"></table></div>
     </section>
     <section class="card">
-      <h2>Classement</h2>
-      <div class="seg tabs" id="rankTab"><button data-v="best" aria-pressed="true">Meilleures</button><button data-v="worst" aria-pressed="false">Pires</button></div>
+      <h2 data-i="rankH"></h2>
+      <div class="seg tabs" id="rankTab"><button data-v="best" aria-pressed="true" data-i="tabBest"></button><button data-v="worst" aria-pressed="false" data-i="tabWorst"></button></div>
       <div class="scroll"><table id="rank"></table></div>
     </section>
   </div>
 </main>
-<footer class="wrap"><p>Ton fichier est lu dans ton navigateur, rien n'est envoyé. Les tentatives effacées par « Clean history » dans LiveSplit ne sont plus dans le fichier.</p><p id="liveHint">Pour une mise à jour automatique après chaque run ou reset, lance <b>livesplit_live.py</b> sur ton PC : il suit LiveSplit en direct et ouvre cette page sur localhost.</p></footer>
+<footer class="wrap"><p data-i="foot"></p><p id="liveHint" data-i="liveHint"></p></footer>
 <div class="toast" id="toast" hidden></div>
 <div id="tip" hidden></div>
-<div id="drop" hidden>Lâche ton fichier .lss ici</div>
+<div id="drop" hidden data-i="drop"></div>
 
 <script>
 {
@@ -216,8 +218,106 @@ function fmt(s, signed, dec = 2){
 }
 const fs = v => v != null && Math.abs(v) < 60 ? fmt(v) + " s" : fmt(v);
 const fmtAx = (v, st) => fmt(v, false, st < 1 ? 1 : 0);
-const fdate = d => d ? d.toLocaleDateString("fr-FR", {day:"numeric", month:"short", year:"numeric"}) : "";
-const fdt = d => d ? d.toLocaleString("fr-FR", {day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"}) : "date inconnue";
+
+/* ---------- langues ---------- */
+const pl = (n, one, many) => n === 1 ? one : many;
+const I18N = {
+  fr: {
+    locale: "fr-FR", fileSel: "Fichier de splits", langLabel: "Langue",
+    period: "Période", pAll: "Tout", p365: "12 mois", p90: "3 mois", p30: "30 j", p7: "7 j", avgOver: "Moyenne sur", open: "Ouvrir un .lss",
+    lgRun: "run finie", lgNewPb: "nouveau PB", lgPbNow: "PB du moment", lgAvg: n => `moyenne sur ${n} runs`,
+    clickPoint: "Clique sur un point pour voir le détail de la run.",
+    histH: "Répartition des temps", resH: "Où tes runs meurent", resSub: "Resets pendant chaque segment, et la part des runs qui l'atteignent puis meurent dedans.",
+    splH: "Tes splits", splSub: "Perte moyenne = moyenne du segment moins ton gold. Clique sur un segment pour voir tout son historique.",
+    lgPass: "chaque passage", lgRoll: "moyenne glissante", rankH: "Classement", tabBest: "Meilleures", tabWorst: "Pires",
+    foot: "Ton fichier est lu dans ton navigateur, rien n'est envoyé. Les tentatives effacées par « Clean history » dans LiveSplit ne sont plus dans le fichier.",
+    liveHint: "Pour une mise à jour automatique après chaque run ou reset, lance <b>StatsLiveSplit.exe</b> (ou livesplit_live.py) sur ton PC : il suit LiveSplit en direct et ouvre cette page sur localhost.",
+    drop: "Lâche ton fichier .lss ici",
+    attempts: n => `${n} ${pl(n, "tentative", "tentatives")}`, noFinished: "aucune run finie", bestOfPeriod: "meilleure run de la période",
+    sob: "Sum of best", timeSave: "Temps à gagner possible", mean: "Moyenne", median: "Médiane", worstRun: "Pire run finie", consistency: "Régularité",
+    lastN: n => `${n} dernières runs`, finished: "Runs finies",
+    headNone: "Pas encore de run finie ici", subNone: "Change de période ou de méthode de temps.",
+    headEmpty: "Aucune tentative dans ce fichier pour l'instant", subEmpty: "LiveSplit n'a encore rien enregistré. Fais quelques runs, sauvegarde tes splits (clic droit → Save Splits), puis rouvre le fichier ici.",
+    headFaster: (n, d) => `Tes ${n} dernières runs sont ${d} plus rapides que ta moyenne`,
+    headSlower: (n, d) => `Tes ${n} dernières runs sont ${d} plus lentes que ta moyenne`,
+    headCount: (n, pb) => `${n} ${pl(n, "run finie", "runs finies")}, meilleure en ${pb}`,
+    subPb: (pbs, filt, n, date, since) => `PB battu ${pbs} fois${filt ? " sur la période" : ""}, la dernière fois à la run finie n°${n}${date ? ` (${date})` : ""}. ${since} ${pl(since, "run finie", "runs finies")} depuis.`,
+    resTop: name => `Tes runs meurent surtout dans ${name}`, splTop: name => `${name} est le segment où tu perds le plus`,
+    thSeg: "Segment", thAvg: "Moyenne", thLoss: "Perte moy.", thTime: "Temps", total: "Total",
+    segH: (name, l) => `${name} : ${l} perdues en moyenne sur ton gold`, worst: "Pire", passes: "Passages", resetsHere: "Resets ici",
+    runNone: "Détail d'une run", runNoneSub: "Aucune run finie à afficher.",
+    runH: (t, best, d) => `Run en ${t}, ${best ? "ta meilleure" : d + " sur le PB"}`,
+    runS: (id, date, rank, n) => `Tentative ${id} · ${date} · rang ${rank} sur ${n}. Vert : plus rapide que ton PB sur ce segment, rouge : plus lent, doré : gold.`,
+    skipped: "sauté", unknownDate: "date inconnue",
+    noRunsPeriod: "Aucune run finie sur cette période",
+    tipRun: (n, id, rank, tot, d, pbAt, roll) => `run finie n°${n} · tentative ${id}<br>rang ${rank} sur ${tot} · ${d} sur le PB<br><span class="mut">PB du moment ${pbAt} · moyenne ${roll}</span>`,
+    avgLabel: "moyenne", tipBin: (n, lo, hi) => `<b>${n} ${pl(n, "run", "runs")}</b><br>entre ${lo} et ${hi}`,
+    histS: (a, b, d) => `La moitié de tes runs finies tombe entre ${a} et ${b}, soit ${d} d'écart. En doré : la tranche de ton PB.`,
+    noSegTimes: "Pas de temps pour ce segment", older: "plus ancien", newer: "plus récent",
+    tipSeg: (id, d) => `tentative ${id}<br>${d} sur le gold`,
+    demoNote: "Ce sont des <b>runs d'exemple</b>. Clique sur « Ouvrir un .lss » ou glisse ton fichier de splits n'importe où sur la page. Dans LiveSplit : clic droit → Save Splits, puis prends le fichier .lss.",
+    emptyNote: g => `<b>${g}</b> est bien lu, mais il ne contient encore aucune tentative : 0 essai, pas de PB, pas de gold.`,
+    noGameNote: "Ce fichier n'a pas de Game Time : passe en <b>Real Time</b>.", readErr: list => `Impossible de lire ${list}`,
+    connecting: "Connexion au programme…", liveEmpty: g => `<b>${g}</b> : aucune run pour l'instant. Lance une run dans LiveSplit, la page se met à jour toute seule à la fin ou au reset.`,
+    pStopped: "Programme arrêté", pOff: "LiveSplit non connecté", pRun: (s, t) => `En direct · ${s} · ${t}`, pPause: s => `En pause · ${s}`, pEnded: "Run finie · en attente du reset", pReady: "En direct · prêt",
+    toastDone: (t, pb, d) => `Run finie en ${t}${pb ? " · nouveau PB" : ""}${d ? ` · ${d} sur ta moyenne` : ""}`, toastReset: s => `Reset pendant ${s}`,
+    errNotLss: "ce fichier n'est pas un .lss de LiveSplit", errNoSeg: "aucun segment dans ce fichier", unknownGame: "Jeu inconnu",
+    demoGame: "Jeu d'exemple", demoSegs: ["Prologue", "Forêt", "Château", "Boss 1", "Égouts", "Tour", "Boss final"],
+  },
+  en: {
+    locale: "en-GB", fileSel: "Splits file", langLabel: "Language",
+    period: "Period", pAll: "All", p365: "12 months", p90: "3 months", p30: "30 d", p7: "7 d", avgOver: "Average of", open: "Open a .lss",
+    lgRun: "finished run", lgNewPb: "new PB", lgPbNow: "PB at the time", lgAvg: n => `average of last ${n} runs`,
+    clickPoint: "Click a dot to see that run in detail.",
+    histH: "Time distribution", resH: "Where your runs die", resSub: "Resets in each segment, and the share of runs that reach it and die there.",
+    splH: "Your splits", splSub: "Avg. loss = segment average minus your gold. Click a segment to see its full history.",
+    lgPass: "each attempt", lgRoll: "rolling average", rankH: "Rankings", tabBest: "Best", tabWorst: "Worst",
+    foot: "Your file is read in your browser, nothing is uploaded. Attempts removed with “Clean history” in LiveSplit are no longer in the file.",
+    liveHint: "For automatic updates after every run or reset, run <b>StatsLiveSplit.exe</b> (or livesplit_live.py) on your PC: it follows LiveSplit live and opens this page on localhost.",
+    drop: "Drop your .lss file here",
+    attempts: n => `${n} ${pl(n, "attempt", "attempts")}`, noFinished: "no finished run", bestOfPeriod: "best run in this period",
+    sob: "Sum of best", timeSave: "Possible time save", mean: "Average", median: "Median", worstRun: "Worst finished run", consistency: "Consistency",
+    lastN: n => `Last ${n} runs`, finished: "Finished runs",
+    headNone: "No finished run here yet", subNone: "Try another period or timing method.",
+    headEmpty: "No attempts in this file yet", subEmpty: "LiveSplit hasn't saved anything yet. Do a few runs, save your splits (right-click → Save Splits), then open the file here again.",
+    headFaster: (n, d) => `Your last ${n} runs are ${d} faster than your average`,
+    headSlower: (n, d) => `Your last ${n} runs are ${d} slower than your average`,
+    headCount: (n, pb) => `${n} finished ${pl(n, "run", "runs")}, best ${pb}`,
+    subPb: (pbs, filt, n, date, since) => `PB beaten ${pbs} ${pl(pbs, "time", "times")}${filt ? " in this period" : ""}, last at finished run #${n}${date ? ` (${date})` : ""}. ${since} finished ${pl(since, "run", "runs")} since.`,
+    resTop: name => `Most of your runs die in ${name}`, splTop: name => `${name} is where you lose the most time`,
+    thSeg: "Segment", thAvg: "Average", thLoss: "Avg. loss", thTime: "Time", total: "Total",
+    segH: (name, l) => `${name}: ${l} lost on average vs your gold`, worst: "Worst", passes: "Attempts", resetsHere: "Resets here",
+    runNone: "Run details", runNoneSub: "No finished run to show.",
+    runH: (t, best, d) => `${t} run, ${best ? "your best" : d + " vs PB"}`,
+    runS: (id, date, rank, n) => `Attempt ${id} · ${date} · rank ${rank} of ${n}. Green: faster than your PB on that segment, red: slower, gold: best segment.`,
+    skipped: "skipped", unknownDate: "unknown date",
+    noRunsPeriod: "No finished run in this period",
+    tipRun: (n, id, rank, tot, d, pbAt, roll) => `finished run #${n} · attempt ${id}<br>rank ${rank} of ${tot} · ${d} vs PB<br><span class="mut">PB at the time ${pbAt} · average ${roll}</span>`,
+    avgLabel: "average", tipBin: (n, lo, hi) => `<b>${n} ${pl(n, "run", "runs")}</b><br>between ${lo} and ${hi}`,
+    histS: (a, b, d) => `Half of your finished runs fall between ${a} and ${b}, a ${d} spread. In gold: the bin with your PB.`,
+    noSegTimes: "No times for this segment", older: "older", newer: "newer",
+    tipSeg: (id, d) => `attempt ${id}<br>${d} vs gold`,
+    demoNote: "These are <b>sample runs</b>. Click “Open a .lss” or drop your splits file anywhere on the page. In LiveSplit: right-click → Save Splits, then use the .lss file.",
+    emptyNote: g => `<b>${g}</b> was read, but it has no attempts yet: no runs, no PB, no golds.`,
+    noGameNote: "This file has no Game Time: switch to <b>Real Time</b>.", readErr: list => `Couldn't read ${list}`,
+    connecting: "Connecting to the program…", liveEmpty: g => `<b>${g}</b>: no runs yet. Start a run in LiveSplit, this page updates itself when it ends or resets.`,
+    pStopped: "Program stopped", pOff: "LiveSplit not connected", pRun: (s, t) => `Live · ${s} · ${t}`, pPause: s => `Paused · ${s}`, pEnded: "Run finished · waiting for reset", pReady: "Live · ready",
+    toastDone: (t, pb, d) => `Run finished in ${t}${pb ? " · new PB" : ""}${d ? ` · ${d} vs your average` : ""}`, toastReset: s => `Reset in ${s}`,
+    errNotLss: "this is not a LiveSplit .lss file", errNoSeg: "no segments in this file", unknownGame: "Unknown game",
+    demoGame: "Sample game", demoSegs: ["Prologue", "Forest", "Castle", "Boss 1", "Sewers", "Tower", "Final boss"],
+  },
+};
+function pickLang(){
+  let l = null;
+  try { l = localStorage.getItem("lsstats.lang"); } catch(e){}
+  if(!I18N[l]) l = window.LS_LANG;
+  if(!I18N[l]) l = /^fr\b/i.test(navigator.language || "") ? "fr" : "en";
+  return l;
+}
+let LANG = pickLang();
+const T = (k, ...a) => { const v = I18N[LANG][k] ?? I18N.fr[k]; return typeof v === "function" ? v(...a) : v; };
+const fdate = d => d ? d.toLocaleDateString(T("locale"), {day:"numeric", month:"short", year:"numeric"}) : "";
+const fdt = d => d ? d.toLocaleString(T("locale"), {day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"}) : T("unknownDate");
 
 /* ---------- lecture du .lss ---------- */
 function pt(t){ if(!t) return null; const m = /^(-)?(?:(\d+)\.)?(\d+):(\d+):(\d+(?:\.\d+)?)$/.exec(t.trim()); if(!m) return null;
@@ -226,7 +326,7 @@ function pd(t){ if(!t) return null; const m = /^(\d+)\/(\d+)\/(\d+) (\d+):(\d+):
 function parseLss(text){
   const doc = new DOMParser().parseFromString(text, "application/xml");
   const root = doc.documentElement;
-  if(doc.querySelector("parsererror") || root.nodeName !== "Run") throw new Error("ce fichier n'est pas un .lss de LiveSplit");
+  if(doc.querySelector("parsererror") || root.nodeName !== "Run") throw new Error(T("errNotLss"));
   const kid = (el, n) => el ? [...el.children].find(c => c.nodeName === n) : null;
   const kids = (el, n) => el ? [...el.children].filter(c => c.nodeName === n) : [];
   const tt = el => ({real: pt(kid(el,"RealTime")?.textContent), game: pt(kid(el,"GameTime")?.textContent)});
@@ -241,23 +341,24 @@ function parseLss(text){
     for(const t of kids(kid(s,"SegmentHistory"), "Time")){ const id = parseInt(t.getAttribute("id")); if(!isNaN(id)) hist.set(id, tt(t)); }
     return {name: (kid(s,"Name")?.textContent || "").trim() || `Segment ${i+1}`, pb: pbEl ? tt(pbEl) : {real:null, game:null}, gold: tt(kid(s,"BestSegmentTime")), hist};
   });
-  if(!segments.length) throw new Error("aucun segment dans ce fichier");
+  if(!segments.length) throw new Error(T("errNoSeg"));
   for(const s of segments) for(const id of s.hist.keys()) if(id > 0 && !attempts.has(id)) attempts.set(id, {id, date:null, real:null, game:null});
-  return {game: kid(root,"GameName")?.textContent.trim() || "Jeu inconnu", category: kid(root,"CategoryName")?.textContent.trim() || "", attempts: [...attempts.values()].sort((a,b)=>a.id-b.id), segments};
+  return {game: kid(root,"GameName")?.textContent.trim() || "", category: kid(root,"CategoryName")?.textContent.trim() || "", attempts: [...attempts.values()].sort((a,b)=>a.id-b.id), segments};
 }
+const gameName = R => R.demo ? T("demoGame") : (R.game || T("unknownGame"));
 
 /* ---------- données d'exemple ---------- */
 function demo(){
   let seed = 7; const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
-  const base = [["Prologue",62],["Forêt",145],["Château",210],["Boss 1",95],["Égouts",180],["Tour",240],["Boss final",130]];
+  const base = [62, 145, 210, 95, 180, 240, 130];
   const risk = [.12,.05,.08,.10,.03,.06,.04];
-  const segments = base.map(([name]) => ({name, pb:{real:null,game:null}, gold:{real:null,game:null}, hist:new Map()}));
+  const segments = base.map((_, k) => ({k, name:"", pb:{real:null,game:null}, gold:{real:null,game:null}, hist:new Map()}));
   const attempts = []; let d = Date.UTC(2026,5,2,18), pb = Infinity;
   for(let i = 1; i <= 420; i++){
     const skill = 1.15 - .12*Math.min(i,320)/320; let tot = 0, tg = 0, dead = false; const times = [];
     for(let k = 0; k < base.length; k++){
       if(rnd() < risk[k]){ dead = true; break; }
-      const v = base[k][1]*skill*(.96 + rnd()*.14) + (rnd() < .08 ? 5 + rnd()*20 : 0), g = v*.94;
+      const v = base[k]*skill*(.96 + rnd()*.14) + (rnd() < .08 ? 5 + rnd()*20 : 0), g = v*.94;
       segments[k].hist.set(i, {real:v, game:g}); times.push([v,g]); tot += v; tg += g;
       const G = segments[k].gold; if(G.real == null || v < G.real) segments[k].gold = {real:v, game:g};
     }
@@ -265,8 +366,9 @@ function demo(){
     d += (rnd() < .15 ? 20 : 1) * (20 + rnd()*40) * 6e4;
     if(!dead && tot < pb){ pb = tot; let a = 0, b = 0; times.forEach(([v,g], k) => { a += v; b += g; segments[k].pb = {real:a, game:b}; }); }
   }
-  return {game:"Jeu d'exemple", category:"Any%", attempts, segments};
+  return {demo:true, game:"", category:"Any%", attempts, segments};
 }
+function nameDemo(R){ if(R.demo) R.segments.forEach((s, k) => s.name = T("demoSegs")[k]); }
 
 /* ---------- analyse ---------- */
 function analyse(R, method, period, win){
@@ -304,7 +406,7 @@ function analyse(R, method, period, win){
 }
 
 /* ---------- état ---------- */
-const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null};
+const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null, note:null, status:undefined};
 function seg(id, key, cb){
   $(id).addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return;
     $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -316,7 +418,29 @@ seg("#win", "win");
 seg("#rankTab", "rank", renderRank);
 function setMethod(m){ S.method = m; $("#method").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m)); }
 
-/* ---------- direct (livesplit_live.py) ---------- */
+function applyLang(){
+  document.documentElement.lang = LANG;
+  $("#lang").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === LANG));
+  $("#lang").setAttribute("aria-label", T("langLabel")); $("#fileSel").setAttribute("aria-label", T("fileSel"));
+  document.querySelectorAll("[data-i]").forEach(el => el.innerHTML = T(el.dataset.i));
+  S.files.forEach(f => nameDemo(f.R));
+  if(S.note) showNote();
+  if(S.status !== undefined) pill(S.status);
+  if(S.files.length){ fillSelect(); render(); }
+}
+$("#lang").addEventListener("click", e => { const b = e.target.closest("button"); if(!b || b.dataset.v === LANG) return;
+  LANG = b.dataset.v; try { localStorage.setItem("lsstats.lang", LANG); } catch(err){} applyLang(); });
+
+/* ---------- notes ---------- */
+function setNote(key, ...args){ S.note = key ? {key, args, err: key === "readErr" || key === "liveErr"} : null; showNote(); }
+function showNote(){
+  const n = $("#note"), N = S.note;
+  if(!N){ n.hidden = true; return; }
+  n.innerHTML = N.key === "liveErr" ? esc(N.args.join(" : ")) : T(N.key, ...N.args.map(esc));
+  n.classList.toggle("err", N.err); n.hidden = false;
+}
+
+/* ---------- direct (StatsLiveSplit.exe / livesplit_live.py) ---------- */
 function mergeLive(R, live){
   let next = Math.max(0, ...R.attempts.map(a => a.id)) + 1;
   for(const L of live){
@@ -338,11 +462,12 @@ function mergeLive(R, live){
 let toastT;
 function toast(html){ const t = $("#toast"); t.innerHTML = html; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 9000); }
 function pill(st){
+  S.status = st;
   const p = $("#pill"); p.hidden = false;
   p.classList.toggle("off", !st || !st.connected); p.classList.toggle("run", !!st && st.phase === "Running");
-  $("#pillT").textContent = !st ? "Programme arrêté" : !st.connected ? "LiveSplit non connecté" :
-    st.phase === "Running" ? `En direct · ${st.split || ""} · ${fmt(st.time, false, 1)}` :
-    st.phase === "Paused" ? `En pause · ${st.split || ""}` : st.phase === "Ended" ? "Run finie · en attente du reset" : "En direct · prêt";
+  $("#pillT").textContent = !st ? T("pStopped") : !st.connected ? T("pOff") :
+    st.phase === "Running" ? T("pRun", st.split || "", fmt(st.time, false, 1)) :
+    st.phase === "Paused" ? T("pPause", st.split || "") : st.phase === "Ended" ? T("pEnded") : T("pReady");
 }
 async function live(){
   let v = -1, known = null, first = true;
@@ -352,7 +477,7 @@ async function live(){
       pill(j.status);
       if(j.v !== v){
         const d = await (await fetch("/api/data", {cache: "no-store"})).json(); v = d.v;
-        let R; try { R = parseLss(d.lss); } catch(e){ setNote("Impossible de lire " + esc(d.name) + " : " + esc(e.message), true); return; }
+        let R; try { R = parseLss(d.lss); } catch(e){ setNote("liveErr", d.name, e.message); return; }
         mergeLive(R, d.live);
         const fresh = known ? d.live.filter(L => !known.has(L.uid)) : [];
         known = new Set(d.live.map(L => L.uid));
@@ -361,11 +486,11 @@ async function live(){
         const L = fresh[fresh.length-1];
         if(L){ if(L.method !== S.method) setMethod(L.method); if(L.final != null) S.sel = R.attempts.find(a => a.uid === L.uid)?.id ?? S.sel; }
         render();
-        setNote(R.attempts.length ? "" : `<b>${esc(R.game)}</b> : aucune run pour l'instant. Lance une run dans LiveSplit, la page se met à jour toute seule à la fin ou au reset.`);
+        setNote(R.attempts.length ? null : "liveEmpty", gameName(R));
         if(L){
-          if(L.final != null){ const A = S.A, r = A.done.find(x => x.final === L.final), d2 = A.mean != null ? L.final - A.mean : null;
-            toast(`Run finie en <b class="${r && r.isPb ? "o" : "g"}">${fmt(L.final)}</b>${r && r.isPb ? " · nouveau PB" : ""}${d2 != null && A.done.length > 1 ? ` · ${fmt(d2, true)} sur ta moyenne` : ""}`); }
-          else toast(`Reset pendant <b class="r">${esc(R.segments[L.died]?.name ?? "?")}</b>`);
+          if(L.final != null){ const A = S.A, r = A.done.find(x => x.final === L.final), isPb = !!(r && r.isPb), d2 = A.mean != null && A.done.length > 1 ? fmt(L.final - A.mean, true) : null;
+            toast(T("toastDone", `<b class="${isPb ? "o" : "g"}">${fmt(L.final)}</b>`, isPb, d2)); }
+          else toast(T("toastReset", `<b class="r">${esc(R.segments[L.died]?.name ?? "?")}</b>`));
         }
       }
     } catch(e){ pill(null); }
@@ -376,8 +501,8 @@ async function live(){
 
 const tip = $("#tip");
 function showTip(html, x, y){ tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect();
-  let L = x + 14, T = y + 14; if(L + r.width > innerWidth - 8) L = x - r.width - 14; if(T + r.height > innerHeight - 8) T = y - r.height - 14;
-  tip.style.left = Math.max(8, L) + "px"; tip.style.top = Math.max(8, T) + "px"; }
+  let L = x + 14, Tp = y + 14; if(L + r.width > innerWidth - 8) L = x - r.width - 14; if(Tp + r.height > innerHeight - 8) Tp = y - r.height - 14;
+  tip.style.left = Math.max(8, L) + "px"; tip.style.top = Math.max(8, Tp) + "px"; }
 const hideTip = () => tip.hidden = true;
 
 function timeTicks(lo, hi, px){
@@ -390,10 +515,10 @@ function timeTicks(lo, hi, px){
 function intTicks(n, px){ const want = Math.max(2, Math.floor(px/70)); const st = [1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(s => n/s <= want) || 5000;
   const o = [1]; for(let v = st; v <= n; v += st) if(v > 1) o.push(v); return o; }
 
-/* ---------- graphique principal ---------- */
+/* ---------- graphiques ---------- */
 function drawRuns(){
   const svg = $("#cRuns"), A = S.A, D = A.done, W = svg.clientWidth, H = svg.clientHeight;
-  if(!D.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">Aucune run finie sur cette période</text>`; svg.onpointermove = svg.onclick = null; return; }
+  if(!D.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">${T("noRunsPeriod")}</text>`; svg.onpointermove = svg.onclick = null; return; }
   const m = {l:62, r:14, t:12, b:30}, iw = W-m.l-m.r, ih = H-m.t-m.b;
   let lo = A.pb, hi = A.worst; const pad = (hi-lo)*.06 || 5; lo -= pad; hi += pad;
   const n = D.length, X = i => m.l + (n > 1 ? (i)/(n-1) : .5)*iw, Y = v => m.t + (hi-v)/(hi-lo)*ih;
@@ -407,14 +532,13 @@ function drawRuns(){
   const pbd = D.map((r, i) => r.isPb ? `<circle class="pbd" cx="${X(i)}" cy="${Y(r.final)}" r="${rr+2}"/>` : "").join("");
   const si = D.findIndex(r => r.id === S.sel);
   const sel = si >= 0 ? `<circle class="ring" cx="${X(si)}" cy="${Y(D[si].final)}" r="${rr+5}"/>` : "";
-  const last = D[n-1];
   svg.innerHTML = g + dots + `<path class="avg" d="${avg}"/><path class="pb" d="${pb}"/>` + pbd + sel +
     `<text class="lab" x="${W-m.r}" y="${Y(A.pb)+18}" text-anchor="end">PB ${fmt(A.pb)}</text><g id="hov"></g>`;
   const hov = svg.querySelector("#hov");
   const near = e => { const b = svg.getBoundingClientRect(); return Math.max(0, Math.min(n-1, Math.round(n > 1 ? (e.clientX-b.left-m.l)/iw*(n-1) : 0))); };
   svg.onpointermove = e => { const i = near(e), r = D[i];
     hov.innerHTML = `<line class="cross" x1="${X(i)}" x2="${X(i)}" y1="${m.t}" y2="${H-m.b}"/><circle class="ring" cx="${X(i)}" cy="${Y(r.final)}" r="${rr+4}"/>`;
-    showTip(`<b>${fmt(r.final)}</b> ${r.isPb ? '<span class="gd">nouveau PB</span>' : ""}<br>run finie n°${r.n} · tentative ${r.id}<br>rang ${r.rank} sur ${n} · ${fmt(r.final-A.pb, true)} sur le PB<br><span class="mut">PB du moment ${fmt(r.pbAt)} · moyenne ${fmt(r.roll)}</span><br><span class="mut">${fdt(r.date)}</span>`, e.clientX, e.clientY); };
+    showTip(`<b>${fmt(r.final)}</b> ${r.isPb ? `<span class="gd">${T("lgNewPb")}</span>` : ""}<br>${T("tipRun", r.n, r.id, r.rank, n, fmt(r.final-A.pb, true), fmt(r.pbAt), fmt(r.roll))}<br><span class="mut">${fdt(r.date)}</span>`, e.clientX, e.clientY); };
   svg.onpointerleave = () => { hov.innerHTML = ""; hideTip(); };
   svg.onclick = e => { S.sel = D[near(e)].id; drawRuns(); renderRun(); renderRank(); };
 }
@@ -434,17 +558,16 @@ function drawHist(){
   const bars = bins.map((b, i) => { if(!b.n) return ""; const x = m.l + i*bw + 1, h = ih*b.n/mx, y = m.t+ih-h, ww = Math.max(1, bw-2), r = Math.min(3, ww/2, h);
     return `<path class="bar${i === 0 ? " on" : ""}" d="M${x},${m.t+ih}V${y+r}Q${x},${y} ${x+r},${y}H${x+ww-r}Q${x+ww},${y} ${x+ww},${y+r}V${m.t+ih}Z"/>`; }).join("");
   const mxp = XT(A.mean);
-  svg.innerHTML = g + bars + `<line class="cross" x1="${mxp}" x2="${mxp}" y1="${m.t-6}" y2="${m.t+ih}" style="stroke:var(--ink)"/><text class="lab" x="${mxp}" y="${m.t-8}" text-anchor="middle">moyenne</text>`;
+  svg.innerHTML = g + bars + `<line class="cross" x1="${mxp}" x2="${mxp}" y1="${m.t-6}" y2="${m.t+ih}" style="stroke:var(--ink)"/><text class="lab" x="${mxp}" y="${m.t-8}" text-anchor="middle">${T("avgLabel")}</text>`;
   svg.onpointermove = e => { const b = svg.getBoundingClientRect(), i = Math.floor((e.clientX-b.left-m.l)/bw); if(i < 0 || i >= nb) return hideTip();
-    const k = bins[i]; showTip(`<b>${k.n} run${k.n > 1 ? "s" : ""}</b><br>entre ${fmt(k.lo)} et ${fmt(k.hi)}`, e.clientX, e.clientY); };
+    const k = bins[i]; showTip(T("tipBin", k.n, fmt(k.lo), fmt(k.hi)), e.clientX, e.clientY); };
   svg.onpointerleave = hideTip;
-  const inP = v.filter(x => x >= A.p25 && x <= A.p75).length;
-  $("#histS").textContent = `La moitié de tes runs finies tombe entre ${fmt(A.p25)} et ${fmt(A.p75)}, soit ${fs(A.p75-A.p25)} d'écart. En doré : la tranche de ton PB.`;
+  $("#histS").textContent = T("histS", fmt(A.p25), fmt(A.p75), fs(A.p75-A.p25));
 }
 
 function drawSeg(){
   const svg = $("#cSeg"), s = S.A.segs[S.seg], W = svg.clientWidth, H = svg.clientHeight;
-  if(!s || !s.pts.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">Pas de temps pour ce segment</text>`; return; }
+  if(!s || !s.pts.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">${T("noSegTimes")}</text>`; svg.onpointermove = null; return; }
   const P = s.pts, n = P.length, m = {l:56, r:10, t:10, b:26}, iw = W-m.l-m.r, ih = H-m.t-m.b;
   const vals = P.map(p => p.v); let lo = Math.min(s.gold ?? Infinity, ...vals), hi = pct(vals, 98); hi = Math.max(hi, s.mean); const pad = (hi-lo)*.08 || 1; lo -= pad; hi += pad;
   const X = i => m.l + (n > 1 ? i/(n-1) : .5)*iw, Y = v => m.t + (hi-Math.min(v, hi))/(hi-lo)*ih;
@@ -455,9 +578,9 @@ function drawSeg(){
   const w = Math.max(5, Math.round(n/15)); let acc = [];
   const roll = P.map((p, i) => { acc.push(p.v); if(acc.length > w) acc.shift(); return `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(mean(acc)).toFixed(1)}`; }).join("");
   svg.innerHTML = g + dots + `<path class="avg" d="${roll}"/>` + (s.gold != null ? `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(s.gold)}" y2="${Y(s.gold)}" style="stroke:var(--gold);stroke-width:2"/><text class="lab" x="${W-m.r}" y="${Y(s.gold)+17}" text-anchor="end">gold ${fmt(s.gold)}</text>` : "") +
-    `<text x="${m.l}" y="${H-6}">plus ancien</text><text x="${W-m.r}" y="${H-6}" text-anchor="end">plus récent</text>`;
+    `<text x="${m.l}" y="${H-6}">${T("older")}</text><text x="${W-m.r}" y="${H-6}" text-anchor="end">${T("newer")}</text>`;
   svg.onpointermove = e => { const b = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n-1, Math.round((e.clientX-b.left-m.l)/iw*(n-1)))), p = P[i];
-    showTip(`<b>${fmt(p.v)}</b><br>tentative ${p.id}<br>${fmt(p.v - s.gold, true)} sur le gold`, e.clientX, e.clientY); };
+    showTip(`<b>${fmt(p.v)}</b><br>${T("tipSeg", p.id, fmt(p.v - s.gold, true))}`, e.clientX, e.clientY); };
   svg.onpointerleave = hideTip;
 }
 
@@ -468,37 +591,37 @@ function render(){
   const A = S.A, D = A.done, filt = S.period !== "all";
   if(S.sel == null || !D.find(r => r.id === S.sel)) S.sel = D.length ? D.reduce((a, b) => b.final < a.final ? b : a).id : null;
   if(S.seg == null || S.seg >= A.segs.length) S.seg = A.segs.reduce((b, s) => (s.loss ?? -1) > (A.segs[b].loss ?? -1) ? s.i : b, 0);
-  $("#winL").textContent = S.win;
-  $("#tGame").textContent = R.game; $("#tCat").textContent = R.category;
-  $("#tAtt").textContent = `${A.runs.length} tentatives`;
+  $("#lgAvg").textContent = T("lgAvg", S.win);
+  $("#tGame").textContent = gameName(R); $("#tCat").textContent = R.category;
+  $("#tAtt").textContent = T("attempts", A.runs.length);
   $("#tPb").textContent = fmt(A.pb);
   const pbRun = D.find(r => r.final === A.pb);
-  $("#tPbL").textContent = A.pb == null ? "aucune run finie" : `${filt ? "meilleure run de la période" : "PB"}${pbRun?.date ? " · " + fdate(pbRun.date) : ""}`;
-  const rows = [["Sum of best", fmt(A.sob), "gd"], ["Temps à gagner possible", A.sob != null && A.pb != null ? fmt(A.pb - A.sob) : "—"],
-    ["Moyenne", fmt(A.mean)], ["Médiane", fmt(A.med)], ["Pire run finie", fmt(A.worst)], ["Régularité", A.sd ? "± " + fmt(A.sd) : "—"],
-    [`${S.win} dernières runs`, fmt(A.last)], ["Runs finies", `${D.length} · ${A.runs.length ? (D.length/A.runs.length*100).toFixed(1) : 0} %`]];
+  $("#tPbL").textContent = A.pb == null ? T("noFinished") : `${filt ? T("bestOfPeriod") : "PB"}${pbRun?.date ? " · " + fdate(pbRun.date) : ""}`;
+  const rows = [[T("sob"), fmt(A.sob), "gd"], [T("timeSave"), A.sob != null && A.pb != null ? fmt(A.pb - A.sob) : "—"],
+    [T("mean"), fmt(A.mean)], [T("median"), fmt(A.med)], [T("worstRun"), fmt(A.worst)], [T("consistency"), A.sd ? "± " + fmt(A.sd) : "—"],
+    [T("lastN", S.win), fmt(A.last)], [T("finished"), `${D.length} · ${A.runs.length ? (D.length/A.runs.length*100).toFixed(1) : 0} %`]];
   $("#tRows").innerHTML = rows.map(([k, v, c]) => `<div><span>${esc(k)}</span><span class="${c || ""}">${esc(v)}</span></div>`).join("");
 
-  let h = "Pas encore de run finie ici", hs = "Change de période ou de méthode de temps.";
-  if(!R.attempts.length){ h = "Aucune tentative dans ce fichier pour l'instant"; hs = "LiveSplit n'a encore rien enregistré. Fais quelques runs, sauvegarde tes splits (clic droit → Save Splits), puis rouvre le fichier ici."; }
+  let h = T("headNone"), hs = T("subNone");
+  if(!R.attempts.length){ h = T("headEmpty"); hs = T("subEmpty"); }
   if(D.length){
-    if(D.length >= S.win*2){ const d = A.last - A.mean; h = d <= 0 ? `Tes ${S.win} dernières runs sont ${fs(-d)} plus rapides que ta moyenne` : `Tes ${S.win} dernières runs sont ${fs(d)} plus lentes que ta moyenne`; }
-    else h = `${D.length} run${D.length > 1 ? "s" : ""} finie${D.length > 1 ? "s" : ""}, meilleure en ${fmt(A.pb)}`;
+    if(D.length >= S.win*2){ const d = A.last - A.mean; h = d <= 0 ? T("headFaster", S.win, fs(-d)) : T("headSlower", S.win, fs(d)); }
+    else h = T("headCount", D.length, fmt(A.pb));
     const lastPb = [...D].reverse().find(r => r.isPb);
-    hs = `PB battu ${A.pbs} fois${filt ? " sur la période" : ""}, la dernière fois à la run finie n°${lastPb.n}${lastPb.date ? " (" + fdate(lastPb.date) + ")" : ""}. ${D.length - lastPb.n} runs finies depuis.`;
+    hs = T("subPb", A.pbs, filt, lastPb.n, lastPb.date ? fdate(lastPb.date) : "", D.length - lastPb.n);
   }
   $("#head").textContent = h; $("#headSub").textContent = hs;
 
   const mr = Math.max(1, ...A.segs.map(s => s.resets)), top = A.segs.reduce((b, s) => s.resets > A.segs[b].resets ? s.i : b, 0);
-  $("#resH").textContent = A.segs[top].resets ? `Tes runs meurent surtout dans ${A.segs[top].name}` : "Où tes runs meurent";
+  $("#resH").textContent = A.segs[top].resets ? T("resTop", A.segs[top].name) : T("resH");
   $("#resets").innerHTML = A.segs.map(s => `<span>${esc(s.name)}</span><div class="tr${s.i === top && s.resets ? " top" : ""}" style="width:${Math.max(s.resets ? 2 : 0, s.resets/mr*100)}%"></div><span class="v">${s.resets} <small>· ${s.rate.toFixed(0)} %</small></span>`).join("");
 
   const ml = Math.max(.001, ...A.segs.map(s => s.loss ?? 0)), big = A.segs.reduce((b, s) => (s.loss ?? -1) > (A.segs[b].loss ?? -1) ? s.i : b, 0);
-  $("#splH").textContent = A.segs[big].loss != null ? `${A.segs[big].name} est le segment où tu perds le plus` : "Tes splits";
-  $("#splits").innerHTML = `<thead><tr><th>Segment</th><th>Gold</th><th class="hm">PB</th><th>Moyenne</th><th>Perte moy.</th><th class="hm">Régularité</th></tr></thead><tbody>` +
-    A.segs.map(s => `<tr data-i="${s.i}" class="${s.i === S.seg ? "sel" : ""}"><td>${esc(s.name)}</td><td data-l="Gold" class="gd">${fmt(s.gold)}</td><td class="hm">${fmt(s.pbSeg)}</td><td data-l="Moyenne">${fmt(s.mean)}</td>` +
-      `<td data-l="Perte moyenne"><span class="lb"><i style="width:${Math.max(2, (s.loss ?? 0)/ml*70)}px"></i>${fmt(s.loss, true)}</span></td><td class="hm">${s.sd ? "± " + fmt(s.sd) : "—"}</td></tr>`).join("") +
-    `</tbody><tfoot><tr><td>Total</td><td data-l="Sum of best" class="gd">${fmt(A.sob)}</td><td class="hm">${fmt(A.segs.reduce((a, s) => a + (s.pbSeg ?? 0), 0) || null)}</td><td data-l="Somme des moyennes">${fmt(A.segs.every(s => s.mean != null) ? A.segs.reduce((a, s) => a + s.mean, 0) : null)}</td><td data-l="Perte totale">${fmt(A.segs.reduce((a, s) => a + (s.loss ?? 0), 0), true)}</td><td class="hm"></td></tr></tfoot>`;
+  $("#splH").textContent = A.segs[big].loss != null ? T("splTop", A.segs[big].name) : T("splH");
+  $("#splits").innerHTML = `<thead><tr><th>${T("thSeg")}</th><th>Gold</th><th class="hm">PB</th><th>${T("thAvg")}</th><th>${T("thLoss")}</th><th class="hm">${T("consistency")}</th></tr></thead><tbody>` +
+    A.segs.map(s => `<tr data-i="${s.i}" class="${s.i === S.seg ? "sel" : ""}"><td>${esc(s.name)}</td><td class="gd">${fmt(s.gold)}</td><td class="hm">${fmt(s.pbSeg)}</td><td>${fmt(s.mean)}</td>` +
+      `<td><span class="lb"><i style="width:${Math.max(2, (s.loss ?? 0)/ml*70)}px"></i>${fmt(s.loss, true)}</span></td><td class="hm">${s.sd ? "± " + fmt(s.sd) : "—"}</td></tr>`).join("") +
+    `</tbody><tfoot><tr><td>${T("total")}</td><td class="gd">${fmt(A.sob)}</td><td class="hm">${fmt(A.segs.reduce((a, s) => a + (s.pbSeg ?? 0), 0) || null)}</td><td>${fmt(A.segs.every(s => s.mean != null) ? A.segs.reduce((a, s) => a + s.mean, 0) : null)}</td><td>${fmt(A.segs.reduce((a, s) => a + (s.loss ?? 0), 0), true)}</td><td class="hm"></td></tr></tfoot>`;
   $("#splits").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { S.seg = +tr.dataset.i; $("#splits").querySelectorAll("tbody tr").forEach(x => x.classList.toggle("sel", x === tr)); renderSeg(); });
 
   drawRuns(); drawHist(); renderSeg(); renderRun(); renderRank();
@@ -506,36 +629,35 @@ function render(){
 
 function renderSeg(){
   const s = S.A.segs[S.seg];
-  $("#segH").textContent = s.loss != null ? `${s.name} : ${fs(s.loss)} perdues en moyenne sur ton gold` : s.name;
-  const st = [["Gold", fmt(s.gold)], ["PB", fmt(s.pbSeg)], ["Médiane", fmt(s.med)], ["Pire", fmt(s.worst)], ["Passages", s.n], ["Resets ici", `${s.resets} · ${s.rate.toFixed(0)} %`]];
-  $("#segStats").innerHTML = st.map(([k, v]) => `<div>${k}<b>${esc(v)}</b></div>`).join("");
+  $("#segH").textContent = s.loss != null ? T("segH", s.name, fs(s.loss)) : s.name;
+  const st = [["Gold", fmt(s.gold)], ["PB", fmt(s.pbSeg)], [T("median"), fmt(s.med)], [T("worst"), fmt(s.worst)], [T("passes"), s.n], [T("resetsHere"), `${s.resets} · ${s.rate.toFixed(0)} %`]];
+  $("#segStats").innerHTML = st.map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join("");
   drawSeg();
 }
 
 function renderRun(){
   const A = S.A, r = A.done.find(x => x.id === S.sel);
-  if(!r){ $("#runH").textContent = "Détail d'une run"; $("#runS").textContent = "Aucune run finie à afficher."; $("#runT").innerHTML = ""; return; }
-  $("#runH").textContent = `Run en ${fmt(r.final)}, ${r.rank === 1 ? "ta meilleure" : fmt(r.final - A.pb, true) + " sur le PB"}`;
-  $("#runS").textContent = `Tentative ${r.id} · ${fdt(r.date)} · rang ${r.rank} sur ${A.done.length}. Vert : plus rapide que ton PB sur ce segment, rouge : plus lent, doré : gold.`;
+  if(!r){ $("#runH").textContent = T("runNone"); $("#runS").textContent = T("runNoneSub"); $("#runT").innerHTML = ""; return; }
+  $("#runH").textContent = T("runH", fmt(r.final), r.rank === 1, fmt(r.final - A.pb, true));
+  $("#runS").textContent = T("runS", r.id, fdt(r.date), r.rank, A.done.length);
   let cum = 0;
-  $("#runT").innerHTML = `<thead><tr><th>Segment</th><th>Temps</th><th>vs PB</th><th class="hm">vs gold</th><th>Split</th></tr></thead><tbody>` +
+  $("#runT").innerHTML = `<thead><tr><th>${T("thSeg")}</th><th>${T("thTime")}</th><th>vs PB</th><th class="hm">vs gold</th><th>Split</th></tr></thead><tbody>` +
     A.segs.map((s, i) => { const v = r.segs[i]; if(v != null) cum += v;
       const isG = v != null && s.gold != null && v <= s.gold + .0005, dp = v != null && s.pbSeg != null ? v - s.pbSeg : null;
-      return `<tr><td>${esc(s.name)}</td><td data-l="Temps" class="${isG ? "gd" : ""}">${v == null ? "sauté" : fmt(v)}</td><td data-l="vs PB" class="${isG ? "gd" : dp == null || Math.abs(dp) < .005 ? "mut" : dp < 0 ? "dn" : "up"}">${dp != null && Math.abs(dp) < .005 ? "=" : fmt(dp, true)}</td><td class="mut hm">${v == null ? "—" : fmt(v - s.gold, true)}</td><td data-l="Split">${v == null ? "—" : fmt(cum)}</td></tr>`; }).join("") + "</tbody>";
+      return `<tr><td>${esc(s.name)}</td><td class="${isG ? "gd" : ""}">${v == null ? T("skipped") : fmt(v)}</td><td class="${isG ? "gd" : dp == null || Math.abs(dp) < .005 ? "mut" : dp < 0 ? "dn" : "up"}">${dp != null && Math.abs(dp) < .005 ? "=" : fmt(dp, true)}</td><td class="mut hm">${v == null ? "—" : fmt(v - s.gold, true)}</td><td>${v == null ? "—" : fmt(cum)}</td></tr>`; }).join("") + "</tbody>";
 }
 
 function renderRank(){
   const A = S.A, list = [...A.done].sort((a, b) => S.rank === "best" ? a.final - b.final : b.final - a.final).slice(0, Math.max(6, A.segs.length + 1));
-  $("#rank").innerHTML = `<thead><tr><th>#</th><th>Temps</th><th>vs PB</th><th>Date</th></tr></thead><tbody>` +
+  $("#rank").innerHTML = `<thead><tr><th>#</th><th>${T("thTime")}</th><th>vs PB</th><th>Date</th></tr></thead><tbody>` +
     list.map(r => `<tr data-id="${r.id}" class="${r.id === S.sel ? "sel" : ""}"><td>${r.rank}</td><td>${fmt(r.final)}</td><td class="mut">${fmt(r.final - A.pb, true)}</td><td class="mut">${r.date ? fdate(r.date) : "—"}</td></tr>`).join("") + "</tbody>";
   $("#rank").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { S.sel = +tr.dataset.id; drawRuns(); renderRun(); renderRank(); });
 }
 
 /* ---------- fichiers ---------- */
-function setNote(html, err){ const n = $("#note"); n.innerHTML = html; n.classList.toggle("err", !!err); n.hidden = !html; }
 function fillSelect(){
   const sel = $("#fileSel"); sel.hidden = S.files.length < 2;
-  sel.innerHTML = S.files.map((f, i) => `<option value="${i}">${esc(f.R.game)}${f.R.category ? " · " + esc(f.R.category) : ""}</option>`).join("");
+  sel.innerHTML = S.files.map((f, i) => `<option value="${i}">${esc(gameName(f.R))}${f.R.category ? " · " + esc(f.R.category) : ""}</option>`).join("");
   sel.value = S.cur;
 }
 $("#fileSel").onchange = e => { S.cur = +e.target.value; S.sel = S.seg = null; render(); };
@@ -543,13 +665,15 @@ async function load(list){
   const ok = [], bad = [];
   for(const f of list){ try { const text = await f.text(); ok.push({name:f.name, text, R:parseLss(text)}); } catch(e){ bad.push(`${f.name} : ${e.message}`); } }
   if(ok.length){
-    const real = S.files.filter(f => !f.demo).filter(f => !ok.some(o => o.name === f.name));
+    const real = S.files.filter(f => !f.R.demo).filter(f => !ok.some(o => o.name === f.name));
     S.files = [...real, ...ok]; S.cur = S.files.length - ok.length; S.sel = S.seg = null;
     try { const keep = S.files.map(({name, text}) => ({name, text})); if(JSON.stringify(keep).length < 4.5e6) localStorage.setItem("lsstats", JSON.stringify(keep)); } catch(e){}
     fillSelect(); render();
     const R = S.files[S.cur].R, hasGame = R.attempts.some(a => a.game > 0);
-    setNote(bad.length ? esc(bad.join(" · ")) : !R.attempts.length ? `<b>${esc(R.game)}${R.category ? " · " + esc(R.category) : ""}</b> est bien lu, mais il ne contient encore aucune tentative : 0 essai, pas de PB, pas de gold.` : (hasGame || S.method === "real" ? "" : "Ce fichier n'a pas de Game Time : passe en <b>Real Time</b>."), !!bad.length);
-  } else if(bad.length) setNote("Impossible de lire " + esc(bad.join(" · ")), true);
+    if(bad.length) setNote("readErr", bad.join(" · "));
+    else if(!R.attempts.length) setNote("emptyNote", gameName(R) + (R.category ? " · " + R.category : ""));
+    else setNote(hasGame || S.method === "real" ? null : "noGameNote");
+  } else if(bad.length) setNote("readErr", bad.join(" · "));
 }
 $("#file").onchange = e => { load([...e.target.files]); e.target.value = ""; };
 let dc = 0;
@@ -558,16 +682,14 @@ addEventListener("dragleave", () => { if(--dc <= 0){ dc = 0; $("#drop").hidden =
 addEventListener("dragover", e => e.preventDefault());
 addEventListener("drop", e => { e.preventDefault(); dc = 0; $("#drop").hidden = true; if(e.dataTransfer.files.length) load([...e.dataTransfer.files]); });
 
-if(window.LS_LIVE){ $("#liveHint").hidden = true; $(".open").hidden = true; setNote("Connexion au programme…"); live(); }
+applyLang();
+if(window.LS_LIVE){ $("#liveHint").hidden = true; $(".open").hidden = true; setNote("connecting"); live(); }
 else {
-let saved = [];
-try { saved = JSON.parse(localStorage.getItem("lsstats") || "[]"); } catch(e){}
-for(const f of saved){ try { S.files.push({name:f.name, text:f.text, R:parseLss(f.text)}); } catch(e){} }
-if(!S.files.length){
-  S.files = [{demo:true, R:demo()}];
-  setNote("Ce sont des <b>runs d'exemple</b>. Clique sur « Ouvrir un .lss » ou glisse ton fichier de splits n'importe où sur la page. Dans LiveSplit : clic droit → Save Splits, puis prends le fichier .lss.");
-} else setNote("");
-fillSelect(); render();
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem("lsstats") || "[]"); } catch(e){}
+  for(const f of saved){ try { S.files.push({name:f.name, text:f.text, R:parseLss(f.text)}); } catch(e){} }
+  if(!S.files.length){ const R = demo(); nameDemo(R); S.files = [{R}]; setNote("demoNote"); }
+  fillSelect(); render();
 }
 let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if(S.A){ drawRuns(); drawHist(); drawSeg(); } }, 60); });
 ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg"));

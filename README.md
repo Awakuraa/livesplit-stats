@@ -1,10 +1,95 @@
 # Stats LiveSplit
 
-Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset.
+**English** · [Français](#français)
 
-![Aperçu du tableau de bord](docs/apercu.png)
+All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment and where your runs die. The dashboard updates itself after every finished run or reset. Available in English and French.
 
-## Le plus simple : StatsLiveSplit.exe
+![Dashboard preview](docs/apercu.png)
+
+## The easy way: StatsLiveSplit.exe
+
+1. Download **StatsLiveSplit.exe** from the [Releases](../../releases/latest). No need to install Python.
+2. In LiveSplit: right-click → **Control → Start TCP Server**.
+3. Double-click **StatsLiveSplit.exe**. The first time, pick your `.lss` file: it will remember it.
+4. The page opens and updates after every finished run or reset. Keep the black window open while you play.
+
+To use another file, drop a different `.lss` on the exe. If Windows shows “Windows protected your PC” (the program isn't signed): **More info → Run anyway**.
+
+The language follows Windows (French or English). Switch it with the **EN / FR** buttons on the page, or start the program with `--lang en` or `--lang fr` (remembered).
+
+## With Python
+
+### Requirements
+
+- [Python 3.8+](https://www.python.org/downloads/) (on Windows, tick “Add Python to PATH” during setup). No other dependency.
+- LiveSplit and your `.lss` splits file.
+
+### Live stats
+
+1. In LiveSplit: right-click → **Control → Start TCP Server**.
+   On older versions, first add the “LiveSplit Server” component to your layout, then **Control → Start Server**.
+2. Start the program:
+   - on Windows, double-click **`lancer.bat`** or drop your `.lss` on it;
+   - or from a terminal (without a file, it reuses the last one or opens a window to pick it):
+     ```bash
+     python livesplit_live.py "path/to/Celeste - Any%.lss"
+     ```
+3. The page opens on <http://localhost:8642>. Keep the program running while you play.
+
+After each finished or reset run, the page recalculates and shows a message (“Run finished in 1:03:44.97 · new PB”, “Reset in Old Site”). A badge at the top shows the run in progress.
+
+Runs seen live are kept in `<your file>.live.json`, next to the `.lss`. When you save your splits in LiveSplit, the ones already in the `.lss` are removed from that file so they aren't counted twice. The timing method (Real Time or Game Time) is detected automatically.
+
+| Option | What it does | Default |
+|---|---|---|
+| `--choose` | pick another `.lss` than the last one used | |
+| `--lang` | language (`en` or `fr`), remembered | Windows language |
+| `--port` | dashboard port | `8642` |
+| `--livesplit` | LiveSplit server address | `localhost:16834` |
+| `--method` | timing method if detection fails (`real` or `game`) | `real` |
+| `--no-open` | don't open the browser | |
+
+### Without running anything
+
+Open `livesplit-stats.html` in your browser and drop your `.lss` on it. The file is read in the browser, nothing is uploaded. You can drop several (one per game or category) and switch between them.
+
+### Command line report (French only)
+
+```bash
+python livesplit_stats.py "path/to/your file.lss" --method game --top 15
+```
+
+Prints a summary and writes an HTML report plus `runs.csv` and `segments.csv` (for Excel or Google Sheets) to `<your file>_stats/`.
+
+## Good to know
+
+- LiveSplit only writes the history to the `.lss` when you save your splits (right-click → **Save Splits**). Live mode sees every run.
+- Attempts removed with “Clean history” in LiveSplit are no longer in the file.
+- If two splits happen less than 0.2 s apart, live mode only sees the second one: the first segment then counts as skipped.
+
+## Releasing
+
+The exe is rebuilt by GitHub Actions (`.github/workflows/exe.yml`) whenever the program changes on `main`. To publish a new version, change the number in `VERSION` (for example `1.2.0`) and push: the `v1.2.0` release is created with the new exe.
+
+## Files
+
+| File | Role |
+|---|---|
+| `livesplit_live.py` | follows LiveSplit live and serves the dashboard (also the exe's source) |
+| `livesplit-stats.html` | the dashboard (also works on its own, by drag and drop) |
+| `lancer.bat` | Windows launcher (with Python installed) |
+| `livesplit_stats.py` | command line report with CSV export |
+| `assets/icon.ico` | exe icon |
+| `.github/workflows/exe.yml` | builds and publishes StatsLiveSplit.exe |
+| `VERSION` | number of the next release |
+
+---
+
+## Français
+
+Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset. Disponible en français et en anglais.
+
+### Le plus simple : StatsLiveSplit.exe
 
 1. Télécharge **StatsLiveSplit.exe** dans les [Releases](../../releases/latest). Pas besoin d'installer Python.
 2. Dans LiveSplit : clic droit → **Control → Start TCP Server**.
@@ -13,67 +98,32 @@ Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane
 
 Pour changer de fichier, glisse un autre `.lss` sur l'exe. Si Windows affiche « Windows a protégé votre ordinateur » (le programme n'est pas signé) : **Informations complémentaires → Exécuter quand même**.
 
-L'exe est reconstruit par GitHub Actions (`.github/workflows/exe.yml`) à chaque changement du programme sur `main`. Pour publier une nouvelle version, change le numéro dans le fichier `VERSION` (par exemple `1.1.0`) et pousse : la release `v1.1.0` est créée avec le nouvel exe.
+La langue suit celle de Windows (français ou anglais). Change-la avec les boutons **EN / FR** de la page, ou lance le programme avec `--lang fr` ou `--lang en` (c'est retenu).
 
-## Avec Python
+### Avec Python
 
-### Ce qu'il faut
+Il faut [Python 3.8+](https://www.python.org/downloads/) (sous Windows, coche « Add Python to PATH » à l'installation), sans autre dépendance.
 
-- [Python 3.8+](https://www.python.org/downloads/) (sous Windows, coche « Add Python to PATH » à l'installation). Aucune autre dépendance.
-- LiveSplit, avec ton fichier de splits `.lss`.
-
-### Stats en direct
-
-1. Dans LiveSplit : clic droit → **Control → Start TCP Server**.
-   Sur une ancienne version, ajoute d'abord le composant « LiveSplit Server » à ton layout, puis **Control → Start Server**.
-2. Lance le programme :
-   - sous Windows, double-clique sur **`lancer.bat`** ou glisse ton `.lss` dessus ;
-   - ou en ligne de commande (sans fichier, il reprend le dernier utilisé ou ouvre une fenêtre pour le choisir) :
-     ```bash
-     python livesplit_live.py "chemin/vers/Celeste - Any%.lss"
-     ```
+1. Dans LiveSplit : clic droit → **Control → Start TCP Server** (sur une ancienne version, ajoute d'abord le composant « LiveSplit Server » à ton layout, puis **Control → Start Server**).
+2. Double-clique sur **`lancer.bat`** ou glisse ton `.lss` dessus, ou lance :
+   ```bash
+   python livesplit_live.py "chemin/vers/Celeste - Any%.lss"
+   ```
+   Sans fichier, il reprend le dernier utilisé ou ouvre une fenêtre pour le choisir.
 3. La page s'ouvre sur <http://localhost:8642>. Laisse le programme tourner pendant que tu joues.
 
-À chaque run finie ou resetée, la page se recalcule et affiche un message (« Run finie en 1:03:44.97 · nouveau PB », « Reset pendant Old Site »). Une pastille en haut montre la run en cours.
+Les runs vues en direct sont gardées dans `<ton fichier>.live.json`, à côté du `.lss`. Quand tu sauvegardes tes splits dans LiveSplit, celles qui y sont déjà sont retirées de ce fichier pour ne pas être comptées deux fois. La méthode de temps (Real Time ou Game Time) est détectée automatiquement. Les options sont dans le tableau de la partie anglaise (`--choisir` marche aussi).
 
-Les runs vues en direct sont gardées dans `<ton fichier>.live.json`, à côté du `.lss`. Quand tu sauvegardes tes splits dans LiveSplit, celles qui y sont déjà sont retirées de ce fichier pour ne pas être comptées deux fois. La méthode de temps (Real Time ou Game Time) est détectée automatiquement.
+**Sans rien lancer :** ouvre `livesplit-stats.html` dans ton navigateur et glisse ton `.lss` dessus. Le fichier est lu dans le navigateur, rien n'est envoyé.
 
-Options :
+**En ligne de commande :** `python livesplit_stats.py "ton fichier.lss"` affiche un résumé et écrit un rapport HTML plus `runs.csv` et `segments.csv` dans `<ton fichier>_stats/`.
 
-| Option | Rôle | Défaut |
-|---|---|---|
-| `--choisir` | choisir un autre `.lss` que le dernier utilisé | |
-| `--port` | port du tableau de bord | `8642` |
-| `--livesplit` | adresse du serveur LiveSplit | `localhost:16834` |
-| `--method` | méthode de temps si la détection échoue (`real` ou `game`) | `real` |
-| `--no-open` | ne pas ouvrir le navigateur | |
-
-### Sans rien lancer
-
-Ouvre `livesplit-stats.html` dans ton navigateur et glisse ton `.lss` dessus. Le fichier est lu dans le navigateur, rien n'est envoyé. Tu peux en glisser plusieurs (un par jeu ou catégorie) et passer de l'un à l'autre.
-
-### En ligne de commande
-
-```bash
-python livesplit_stats.py "chemin/vers/ton fichier.lss" --method game --top 15
-```
-
-Affiche le résumé dans le terminal et écrit un rapport HTML plus `runs.csv` et `segments.csv` (pour Excel ou Google Sheets) dans `<ton fichier>_stats/`.
-
-## Bon à savoir
+### Bon à savoir
 
 - LiveSplit n'écrit l'historique dans le `.lss` que quand tu sauvegardes tes splits (clic droit → **Save Splits**). Le mode direct, lui, voit toutes les runs.
 - Les tentatives effacées par « Clean history » dans LiveSplit ne sont plus dans le fichier.
 - Si deux splits arrivent à moins de 0,2 s d'écart, le mode direct ne voit que le second : le premier segment est alors compté comme sauté.
 
-## Fichiers
+### Publier une version
 
-| Fichier | Rôle |
-|---|---|
-| `livesplit_live.py` | suit LiveSplit en direct et sert le tableau de bord (c'est aussi le code de l'exe) |
-| `livesplit-stats.html` | le tableau de bord (marche aussi seul, par glisser-déposer) |
-| `lancer.bat` | lanceur Windows (avec Python installé) |
-| `livesplit_stats.py` | version ligne de commande, avec export CSV |
-| `assets/icon.ico` | icône de l'exe |
-| `.github/workflows/exe.yml` | construit et publie StatsLiveSplit.exe |
-| `VERSION` | numéro de la prochaine release |
+L'exe est reconstruit par GitHub Actions à chaque changement du programme sur `main`. Pour publier une nouvelle version, change le numéro dans `VERSION` (par exemple `1.2.0`) et pousse : la release `v1.2.0` est créée avec le nouvel exe.

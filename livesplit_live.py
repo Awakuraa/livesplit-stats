@@ -36,6 +36,99 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 FROZEN = getattr(sys, "frozen", False)  # lancé depuis StatsLiveSplit.exe
 PAGE = os.path.join(getattr(sys, "_MEIPASS", HERE), "livesplit-stats.html")
+LANG = "en"
+MSG = {
+    "fr": {
+        "store_bad": "  ! {store} illisible, on repart de zéro",
+        "lss_bad": "  ! lecture du .lss impossible ({e}), nouvel essai bientôt",
+        "pruned": "  {n} run(s) déjà sauvegardée(s) dans le .lss, retirée(s) du direct",
+        "reloaded": "  .lss rechargé",
+        "done": "  ✓ run finie : {t}  ({m})",
+        "reset": "  × reset pendant {s}",
+        "unsplit": "  ↶ fin de run annulée (unsplit)",
+        "attached": "  run déjà en cours, suivie à partir de {s}",
+        "connected": "  LiveSplit connecté",
+        "no_ls": "  … LiveSplit introuvable sur {addr}. Lance son serveur TCP (clic droit -> Control -> Start TCP Server). Je réessaie toutes les 2 s.",
+        "dlg_title": "Choisis ton fichier de splits LiveSplit",
+        "dlg_lss": "Splits LiveSplit", "dlg_all": "Tous les fichiers",
+        "ask_path": "  Chemin de ton fichier .lss : ",
+        "press_enter": "\n  Appuie sur Entrée pour fermer.",
+        "choose": "\n  Choisis ton fichier de splits LiveSplit (.lss)…",
+        "none_chosen": "Aucun fichier choisi.",
+        "not_found": "Fichier introuvable : {p}",
+        "no_page": "Il manque livesplit-stats.html à côté de ce programme ({p})",
+        "running": "\n  Stats LiveSplit tourne déjà : {url}",
+        "live": "\n  Stats LiveSplit en direct : {url}",
+        "splits": "  splits : {p}",
+        "count": "  {n} run(s) en direct déjà enregistrée(s).",
+        "other": "  Autre fichier ? Glisse-le sur le programme, ou lance-le avec --choisir.",
+        "keep": "  Laisse cette fenêtre ouverte pendant que tu joues. Ferme-la pour arrêter.\n",
+        "bye": "\n  à bientôt.",
+        "h_desc": "Stats LiveSplit mises à jour à chaque run",
+        "h_lss": "ton fichier de splits .lss (sinon : le dernier utilisé, ou une fenêtre pour le choisir)",
+        "h_choose": "choisir un autre fichier .lss que le dernier utilisé",
+        "h_port": "port du tableau de bord (défaut 8642)",
+        "h_ls": "adresse du serveur LiveSplit (défaut localhost:16834)",
+        "h_method": "méthode de temps si elle ne peut pas être détectée (défaut real)",
+        "h_noopen": "ne pas ouvrir le navigateur",
+        "h_lang": "langue du programme et de la page (fr ou en), retenue pour la suite",
+    },
+    "en": {
+        "store_bad": "  ! {store} is unreadable, starting fresh",
+        "lss_bad": "  ! can't read the .lss ({e}), retrying soon",
+        "pruned": "  {n} run(s) already saved in the .lss, removed from the live list",
+        "reloaded": "  .lss reloaded",
+        "done": "  ✓ run finished: {t}  ({m})",
+        "reset": "  × reset in {s}",
+        "unsplit": "  ↶ run end undone (unsplit)",
+        "attached": "  run already in progress, followed from {s}",
+        "connected": "  LiveSplit connected",
+        "no_ls": "  … LiveSplit not found at {addr}. Start its TCP server (right-click -> Control -> Start TCP Server). Retrying every 2 s.",
+        "dlg_title": "Choose your LiveSplit splits file",
+        "dlg_lss": "LiveSplit splits", "dlg_all": "All files",
+        "ask_path": "  Path to your .lss file: ",
+        "press_enter": "\n  Press Enter to close.",
+        "choose": "\n  Choose your LiveSplit splits file (.lss)…",
+        "none_chosen": "No file chosen.",
+        "not_found": "File not found: {p}",
+        "no_page": "livesplit-stats.html is missing next to this program ({p})",
+        "running": "\n  Stats LiveSplit is already running: {url}",
+        "live": "\n  Stats LiveSplit live: {url}",
+        "splits": "  splits: {p}",
+        "count": "  {n} live run(s) already recorded.",
+        "other": "  Another file? Drop it on the program, or start it with --choose.",
+        "keep": "  Keep this window open while you play. Close it to stop.\n",
+        "bye": "\n  bye.",
+        "h_desc": "LiveSplit stats updated after every run",
+        "h_lss": "your .lss splits file (otherwise: the last one used, or a window to pick it)",
+        "h_choose": "pick another .lss file than the last one used",
+        "h_port": "dashboard port (default 8642)",
+        "h_ls": "LiveSplit server address (default localhost:16834)",
+        "h_method": "timing method if it can't be detected (default real)",
+        "h_noopen": "don't open the browser",
+        "h_lang": "language of the program and the page (en or fr), remembered",
+    },
+}
+
+
+def _(key, **kw):
+    return MSG[LANG][key].format(**kw)
+
+
+def detect_lang():
+    """Langue de Windows (ou du système) : fr si elle est française, en sinon."""
+    try:
+        import ctypes
+        if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x0C:
+            return "fr"
+        return "en"
+    except Exception:
+        pass
+    import locale
+    names = [locale.getlocale()[0] or ""] + [os.environ.get(k, "") for k in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE")]
+    return "fr" if any(n.lower().startswith(("fr", "french")) for n in names) else "en"
+
+
 CONFIG = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~/.config"), "StatsLiveSplit", "config.json")
 RUNNING = ("Running", "Paused")
 
@@ -125,7 +218,7 @@ class Tracker(threading.Thread):
                     self.records = json.load(f)
                 self.next_uid = max([r.get("uid", 0) for r in self.records] + [0]) + 1
             except (OSError, ValueError):
-                print(f"  ! {store} illisible, on repart de zéro")
+                print(_("store_bad", store=store))
         self.reload_lss(force=True)
 
     # ---------- fichier .lss ----------
@@ -141,7 +234,7 @@ class Tracker(threading.Thread):
                 text = f.read()
             root = ET.fromstring(text)
         except (OSError, ET.ParseError) as e:
-            print(f"  ! lecture du .lss impossible ({e}), nouvel essai bientôt")
+            print(_("lss_bad", e=e))
             return
         names = [(s.findtext("Name") or f"Segment {i + 1}").strip() for i, s in enumerate(root.findall("Segments/Segment"))]
         starts = []
@@ -157,11 +250,11 @@ class Tracker(threading.Thread):
                 before = len(self.records)
                 self.records = [r for r in self.records if from_iso(r["started"]) > cut]
                 if len(self.records) != before:
-                    print(f"  {before - len(self.records)} run(s) déjà sauvegardée(s) dans le .lss, retirée(s) du direct")
+                    print(_("pruned", n=before - len(self.records)))
                     self.save()
             self.version += 1
         if not force:
-            print("  .lss rechargé")
+            print(_("reloaded"))
 
     def save(self):
         tmp = self.store + ".tmp"
@@ -184,10 +277,10 @@ class Tracker(threading.Thread):
             self.save()
             self.version += 1
         if final is not None:
-            print(f"  ✓ run finie : {fmt(final)}  ({rec['method']})")
+            print(_("done", t=fmt(final), m=rec["method"]))
         else:
             where = self.names[died] if died is not None and died < n else "?"
-            print(f"  × reset pendant {where}")
+            print(_("reset", s=where))
         return rec["uid"]
 
     def remove_record(self, uid):
@@ -195,7 +288,7 @@ class Tracker(threading.Thread):
             self.records = [r for r in self.records if r["uid"] != uid]
             self.save()
             self.version += 1
-        print("  ↶ fin de run annulée (unsplit)")
+        print(_("unsplit"))
 
     def optional(self, c):
         if self.has_rg is False:
@@ -226,7 +319,7 @@ class Tracker(threading.Thread):
         self.cur = {"started": utc_iso(start), "idx": max(0, idx), "segs": [None] * n, "cums": [None] * n,
                     "known_from": max(0, idx) if attached else 0, "recorded": None, "last_t": now_t, "method": None}
         if attached and idx > 0:
-            print(f"  run déjà en cours, suivie à partir de {self.names[min(idx, n - 1)]}")
+            print(_("attached", s=self.names[min(idx, n - 1)]))
 
     def on_index(self, idx):
         c, n = self.cur, len(self.names)
@@ -309,7 +402,7 @@ class Tracker(threading.Thread):
             try:
                 self.tick()
                 if warned:
-                    print("  LiveSplit connecté")
+                    print(_("connected"))
                     warned = False
                 time.sleep(0.2)
             except (OSError, ConnectionError):
@@ -318,8 +411,7 @@ class Tracker(threading.Thread):
                 with self.lock:
                     self.status = {"connected": False, "phase": None}
                 if not warned:
-                    print(f"  … LiveSplit introuvable sur {self.ls.host}:{self.ls.port}. Lance son serveur TCP "
-                          "(clic droit -> Control -> Start TCP Server). Je réessaie toutes les 2 s.")
+                    print(_("no_ls", addr=f"{self.ls.host}:{self.ls.port}"))
                     warned = True
                 time.sleep(2)
 
@@ -335,7 +427,7 @@ def fmt(s):
 def make_handler(tr, name):
     with open(PAGE, encoding="utf-8") as f:
         body = f.read()
-    flag = "<script>window.LS_LIVE = true;</script>"
+    flag = f"<script>window.LS_LIVE = true; window.LS_LANG = {json.dumps(LANG)};</script>"
     if body.lstrip().lower().startswith("<!doctype"):
         html = body.replace("<head>", "<head>" + flag, 1)
     else:
@@ -398,13 +490,13 @@ def ask_lss():
         root = tkinter.Tk()
         root.withdraw()
         root.attributes("-topmost", True)
-        path = filedialog.askopenfilename(title="Choisis ton fichier de splits LiveSplit",
-                                          filetypes=[("Splits LiveSplit", "*.lss"), ("Tous les fichiers", "*.*")])
+        path = filedialog.askopenfilename(title=_("dlg_title"),
+                                          filetypes=[(_("dlg_lss"), "*.lss"), (_("dlg_all"), "*.*")])
         root.destroy()
         return path or None
     except Exception:
         try:
-            return input("  Chemin de ton fichier .lss : ").strip().strip('"') or None
+            return input(_("ask_path")).strip().strip('"') or None
         except EOFError:
             return None
 
@@ -412,7 +504,7 @@ def ask_lss():
 def fail(msg):
     print(f"\n  {msg}")
     if FROZEN:  # sinon la fenêtre se ferme avant qu'on puisse lire
-        input("\n  Appuie sur Entrée pour fermer.")
+        input(_("press_enter"))
     sys.exit(1)
 
 
@@ -428,57 +520,64 @@ def main():
             stream.reconfigure(errors="replace")
         except (AttributeError, ValueError):
             pass
-    p = argparse.ArgumentParser(description="Stats LiveSplit mises à jour à chaque run")
-    p.add_argument("lss", nargs="?", help="ton fichier de splits .lss (sinon : le dernier utilisé, ou une fenêtre pour le choisir)")
-    p.add_argument("--choisir", action="store_true", help="choisir un autre fichier .lss que le dernier utilisé")
-    p.add_argument("--port", type=int, default=8642, help="port du tableau de bord (défaut 8642)")
-    p.add_argument("--livesplit", default="localhost:16834", help="adresse du serveur LiveSplit (défaut localhost:16834)")
-    p.add_argument("--method", choices=["real", "game"], default="real",
-                   help="méthode de temps si elle ne peut pas être détectée (défaut real)")
-    p.add_argument("--no-open", action="store_true", help="ne pas ouvrir le navigateur")
-    a = p.parse_args()
-
+    global LANG
     cfg = load_config()
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--lang", choices=["fr", "en"])
+    lang_arg = pre.parse_known_args()[0].lang
+    LANG = lang_arg or (cfg.get("lang") if cfg.get("lang") in MSG else None) or detect_lang()
+
+    p = argparse.ArgumentParser(description=_("h_desc"))
+    p.add_argument("lss", nargs="?", help=_("h_lss"))
+    p.add_argument("--choose", "--choisir", dest="choose", action="store_true", help=_("h_choose"))
+    p.add_argument("--lang", choices=["fr", "en"], help=_("h_lang"))
+    p.add_argument("--port", type=int, default=8642, help=_("h_port"))
+    p.add_argument("--livesplit", default="localhost:16834", help=_("h_ls"))
+    p.add_argument("--method", choices=["real", "game"], default="real", help=_("h_method"))
+    p.add_argument("--no-open", action="store_true", help=_("h_noopen"))
+    a = p.parse_args()
+    if lang_arg:
+        cfg["lang"] = lang_arg
     lss = a.lss
-    if not lss and not a.choisir and cfg.get("lss") and os.path.isfile(cfg["lss"]):
+    if not lss and not a.choose and cfg.get("lss") and os.path.isfile(cfg["lss"]):
         lss = cfg["lss"]
     if not lss:
-        print("\n  Choisis ton fichier de splits LiveSplit (.lss)…")
+        print(_("choose"))
         lss = ask_lss()
         if not lss:
-            fail("Aucun fichier choisi.")
+            fail(_("none_chosen"))
     lss = os.path.abspath(lss)
     if not os.path.isfile(lss):
-        fail(f"Fichier introuvable : {lss}")
+        fail(_("not_found", p=lss))
     if not os.path.isfile(PAGE):
-        fail(f"Il manque livesplit-stats.html à côté de ce programme ({PAGE})")
+        fail(_("no_page", p=PAGE))
     cfg["lss"] = lss
     save_config(cfg)
 
     url = f"http://localhost:{a.port}/"
     try:
-        host, _, port = a.livesplit.rpartition(":")
+        host, _sep, port = a.livesplit.rpartition(":")
         tr = Tracker(lss, os.path.splitext(lss)[0] + ".live.json", LiveSplit(host or "localhost", int(port)), a.method)
         srv = Server(("127.0.0.1", a.port), make_handler(tr, os.path.basename(lss)))
     except OSError:
         # déjà lancé (port occupé) : on rouvre juste la page
-        print(f"\n  Stats LiveSplit tourne déjà : {url}")
+        print(_("running", url=url))
         if not a.no_open:
             webbrowser.open(url)
         time.sleep(2)
         return
     tr.start()
-    print(f"\n  Stats LiveSplit en direct : {url}")
-    print(f"  splits : {lss}")
-    print(f"  {len(tr.records)} run(s) en direct déjà enregistrée(s).")
-    print("  Autre fichier ? Glisse-le sur le programme, ou lance-le avec --choisir.")
-    print("  Laisse cette fenêtre ouverte pendant que tu joues. Ferme-la pour arrêter.\n")
+    print(_("live", url=url))
+    print(_("splits", p=lss))
+    print(_("count", n=len(tr.records)))
+    print(_("other"))
+    print(_("keep"))
     if not a.no_open:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        print("\n  à bientôt.")
+        print(_("bye"))
 
 
 if __name__ == "__main__":
