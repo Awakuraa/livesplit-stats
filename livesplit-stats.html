@@ -15,6 +15,7 @@
 --dot:light-dark(#9aa3ae,#5f6a77);--gold:light-dark(#b98900,#f5c518);--green:light-dark(#11903c,#3fdc75);
 --red:light-dark(#d1343a,#ff5c5c);--blue:light-dark(#2260d4,#5aa2ff);
 --win:#0b0e12;--win2:#151a21;--winline:#262d37;--wink:#eef1f4;--wink2:#8d97a3;--wgreen:#3fdc75;--wgold:#f5c518}
+:root{--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -127,6 +128,18 @@ footer p{margin:0 0 6px}
 .link{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}
 a{color:var(--blue)}
 .wiki .st{display:none}
+.pname{display:flex;align-items:center;gap:8px}
+.pname i{width:10px;height:10px;border-radius:50%;flex:none}
+.pname input{font:inherit;font-weight:600;border:1px solid transparent;background:none;color:var(--ink);padding:4px 6px;border-radius:6px;width:9.5em}
+.pname input:hover,.pname input:focus{border-color:var(--line);background:var(--bg)}
+.pname small{color:var(--ink2);font-weight:400}
+.best{color:var(--gold);font-weight:700}
+.x{border:0;background:none;color:var(--ink2);font-size:18px;line-height:1;padding:4px 8px;border-radius:6px}
+.x:hover{color:var(--red);background:var(--bg)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
+.box textarea{width:100%;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-bottom:16px;resize:vertical;overflow-wrap:anywhere}
+.box.wide{max-width:560px}
 .gap{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .gap i{display:block;height:8px;border-radius:0 3px 3px 0;background:var(--red)}
 .tips{margin:12px 0 0;padding-left:20px;font-size:15px}
@@ -145,7 +158,7 @@ a{color:var(--blue)}
 <header><div class="wrap">
   <div class="hrow">
     <div class="brand"><i></i>Stats LiveSplit <span class="pill" id="pill" hidden><i></i><span id="pillT"></span></span></div>
-    <span class="seg" id="view"><button data-v="stats" aria-pressed="true" data-i="vStats"></button><button data-v="wiki" aria-pressed="false" data-i="vWiki"></button></span>
+    <span class="seg" id="view"><button data-v="stats" aria-pressed="true" data-i="vStats"></button><button data-v="cmp" aria-pressed="false" data-i="vCmp"></button><button data-v="wiki" aria-pressed="false" data-i="vWiki"></button></span>
     <span class="seg lang" id="lang"><button data-v="en">EN</button><button data-v="fr">FR</button></span>
     <label class="open" for="file" data-i="open"></label>
     <input type="file" id="file" accept=".lss,.xml" multiple hidden>
@@ -234,6 +247,33 @@ a{color:var(--blue)}
   </div>
   </div>
 
+  <div id="cmpView" hidden>
+  <section class="card" style="margin:20px 0">
+    <h1 id="cHead"></h1>
+    <p class="sub" id="cSub"></p>
+    <div class="src">
+      <label class="btn primary" for="peerFile" data-i="cAdd"></label><input type="file" id="peerFile" accept=".lss,.json,.xml" multiple hidden>
+      <button class="btn" id="cPaste" data-i="cPaste"></button>
+      <button class="btn" id="cExport" data-i="cExport"></button>
+    </div>
+    <p class="note" id="cNote" hidden></p>
+    <div class="scroll" style="margin-top:12px"><table id="cPlayers"></table></div>
+  </section>
+  <div class="g3" id="cMore">
+    <section class="card">
+      <h2 id="cSegH"></h2>
+      <div class="seg tabs" id="cSegMode"><button data-v="gold" aria-pressed="true" data-i="cmGold"></button><button data-v="mean" aria-pressed="false" data-i="cmMean"></button><button data-v="resets" aria-pressed="false" data-i="cmResets"></button></div>
+      <div class="scroll"><table id="cSegs"></table></div>
+    </section>
+    <section class="card">
+      <h2 data-i="cProgH"></h2>
+      <p class="sub" data-i="cProgSub"></p>
+      <div class="legend" id="cLegend"></div>
+      <div class="fig s"><svg id="cProg"></svg></div>
+    </section>
+  </div>
+  </div>
+
   <div id="wikiView" hidden>
   <p class="note" id="wMsg" hidden></p>
   <section class="hero" id="wTop">
@@ -267,6 +307,11 @@ a{color:var(--blue)}
 </main>
 <footer class="wrap"><p data-i="foot"></p><p id="liveHint" data-i="liveHint"></p></footer>
 <div class="toast" id="toast" hidden></div>
+<div class="modal" id="cardModal" hidden><div class="box wide" role="dialog" aria-modal="true" aria-labelledby="kH">
+  <h2 id="kH"></h2><p id="kP"></p>
+  <textarea id="kText" rows="7" spellcheck="false"></textarea>
+  <div class="btns"><button class="btn" id="kClose"></button><button class="btn" id="kDl"></button><button class="btn primary" id="kGo"></button></div>
+</div></div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mH">
   <h2 id="mH"></h2><p id="mP"></p>
   <input id="mIn" autocomplete="off" spellcheck="false" hidden>
@@ -370,6 +415,20 @@ const I18N = {
     wPickL: "Jeu reconnu d'après ton .lss :", wVarsFile: v => `Sous-catégorie lue dans ton .lss : ${v}.`, wVarsDefault: v => `Sous-catégorie par défaut du site : ${v}. Choisis la tienne dans LiveSplit (Edit Splits → Additional Info) pour l'utiliser ici.`,
     tipGuidesG: u => `Guides et ressources de la communauté : <a href="${u}/guides" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, "")}/guides</a>.`,
     tipBoardsG: u => `Classements complets, avec toutes les variantes : <a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, "")}</a>.`,
+    vCmp: "Comparer", you: "Toi", friend: "Pote", nameLabel: "Nom",
+    cAdd: "Ajouter un pote (.lss ou carte)", cPaste: "Coller une carte", cExport: "Exporter ma carte",
+    cHeadAlone: "Ajoute les stats d'un pote pour vous comparer", cHeadNoPb: "Personne n'a encore de run finie",
+    cHead: (a, d, b) => `${a} a le meilleur PB, ${d} devant ${b}`, cHeadYou: (d, b) => `Tu as le meilleur PB, ${d} devant ${b}`, cHeadVsYou: (a, d) => `${a} a le meilleur PB, ${d} devant toi`, cHeadTie: "Égalité parfaite sur le PB",
+    cSub: m => `Même jeu, même catégorie, en ${m}. Ajoute le .lss d'un pote ou colle la carte de stats qu'il a exportée : tout reste sur ton PC.`,
+    cIgnored: l => `Pas le même jeu ou la même catégorie, mis de côté : ${l}.`, cFallback: (n, m) => `${n} n'a pas de temps en ${m} dans sa carte : l'autre méthode est utilisée.`,
+    cBadFile: f => `Impossible de lire ${f}.`,
+    thPlayer: "Joueur", thMed: "Médiane", remove: "Retirer",
+    cmGold: "Golds", cmMean: "Moyennes", cmResets: "Resets",
+    cSegH: (n, k, t) => `${n} a le plus de meilleurs golds : ${k} sur ${t}`, cSegHYou: (k, t) => `Tu as le plus de meilleurs golds : ${k} sur ${t}`, cSegH0: "Segment par segment",
+    cProgH: "Vos PB au fil du temps", cProgSub: "Chaque ligne descend quand le joueur bat son PB.", cNoDates: "Pas de dates dans ces fichiers",
+    kExportH: "Ta carte de stats", kExportP: "Envoie ce texte à tes potes : ils le collent avec « Coller une carte ». Il contient tes temps et tes stats, pas ton fichier .lss.",
+    kCopy: "Copier", kCopied: "Copié", kDl: "Télécharger", kClose: "Fermer",
+    kPasteH: "Coller une carte", kPasteP: "Colle ici la carte de stats d'un pote.", kAdd: "Ajouter", kBad: "Ce texte n'est pas une carte Stats LiveSplit.",
     demoGame: "Jeu d'exemple", demoSegs: ["Prologue", "Forêt", "Château", "Boss 1", "Égouts", "Tour", "Boss final"],
   },
   en: {
@@ -444,6 +503,20 @@ const I18N = {
     wPickL: "Game recognised from your .lss:", wVarsFile: v => `Subcategory read from your .lss: ${v}.`, wVarsDefault: v => `The site's default subcategory: ${v}. Pick yours in LiveSplit (Edit Splits → Additional Info) to use it here.`,
     tipGuidesG: u => `Community guides and resources: <a href="${u}/guides" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, "")}/guides</a>.`,
     tipBoardsG: u => `Full leaderboards with every variant: <a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, "")}</a>.`,
+    vCmp: "Compare", you: "You", friend: "Friend", nameLabel: "Name",
+    cAdd: "Add a friend (.lss or card)", cPaste: "Paste a card", cExport: "Export my card",
+    cHeadAlone: "Add a friend's stats to compare", cHeadNoPb: "Nobody has a finished run yet",
+    cHead: (a, d, b) => `${a} has the best PB, ${d} ahead of ${b}`, cHeadYou: (d, b) => `You have the best PB, ${d} ahead of ${b}`, cHeadVsYou: (a, d) => `${a} has the best PB, ${d} ahead of you`, cHeadTie: "A dead heat on PB",
+    cSub: m => `Same game, same category, in ${m}. Add a friend's .lss or paste the stats card they exported: everything stays on your PC.`,
+    cIgnored: l => `Not the same game or category, set aside: ${l}.`, cFallback: (n, m) => `${n} has no ${m} times in their card: the other timing method is used.`,
+    cBadFile: f => `Couldn't read ${f}.`,
+    thPlayer: "Player", thMed: "Median", remove: "Remove",
+    cmGold: "Golds", cmMean: "Averages", cmResets: "Resets",
+    cSegH: (n, k, t) => `${n} holds the most best golds: ${k} of ${t}`, cSegHYou: (k, t) => `You hold the most best golds: ${k} of ${t}`, cSegH0: "Segment by segment",
+    cProgH: "Your PBs over time", cProgSub: "Each line steps down when that player beats their PB.", cNoDates: "No dates in these files",
+    kExportH: "Your stats card", kExportP: "Send this text to your friends: they paste it with “Paste a card”. It holds your times and stats, not your .lss file.",
+    kCopy: "Copy", kCopied: "Copied", kDl: "Download", kClose: "Close",
+    kPasteH: "Paste a card", kPasteP: "Paste a friend's stats card here.", kAdd: "Add", kBad: "This isn't a Stats LiveSplit card.",
     demoGame: "Sample game", demoSegs: ["Prologue", "Forest", "Castle", "Boss 1", "Sewers", "Tower", "Final boss"],
   },
 };
@@ -549,7 +622,7 @@ function analyse(R, method, period, win){
 }
 
 /* ---------- state ---------- */
-const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null, note:null, status:undefined, view: location.hash === "#wiki" ? "wiki" : "stats"};
+const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null, note:null, status:undefined, view: location.hash === "#wiki" ? "wiki" : location.hash === "#compare" ? "cmp" : "stats", cmode: "gold"};
 function seg(id, key, cb){
   $(id).addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return;
     $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -762,6 +835,166 @@ function renderSessions(A){
       return `<tr style="cursor:default"><td>${esc(fdt(x.start))}</td><td class="hm">${fdur(x.last - x.start)}</td><td>${v.n}</td><td>${v.done}</td><td>${fmt(v.best)}</td><td class="hm">${fmt(v.avg)}</td><td class="gd">${v.pb ? "★" : ""}</td></tr>`; }).join("") + "</tbody>";
 }
 
+/* ---------- compare with friends (their .lss files or exported stats cards) ---------- */
+let PEERS = [], MYNAME = "";
+try { PEERS = JSON.parse(localStorage.getItem("lsstats.peers") || "[]") || []; MYNAME = localStorage.getItem("lsstats.myname") || ""; } catch(e){}
+const savePeers = () => { try { localStorage.setItem("lsstats.peers", JSON.stringify(PEERS)); } catch(e){} };
+const myName = () => MYNAME || T("you");
+const r3 = v => v == null ? null : Math.round(v * 1000) / 1000;
+const METHOD = m => m === "game" ? "Game Time" : "Real Time";
+function statsOf(R, m, own){
+  const A = analyse(own ? cutR(R) : R, m, "all", S.win);
+  return {attempts: A.runs.length, finished: A.done.length, pb: A.pb, sob: A.sob, mean: A.mean, med: A.med, sd: A.sd,
+    segs: A.segs.map(s => ({n: s.name, g: s.gold, m: s.mean, r: s.resets, re: s.reached})),
+    prog: A.done.map(r => [r.date ? +r.date : null, r.final])};
+}
+function makeCard(){
+  const R = S.files[S.cur].R, times = {};
+  for(const m of ["real", "game"]){
+    const st = statsOf(R, m, true); if(!st.attempts) continue;
+    times[m] = {...st, pb: r3(st.pb), sob: r3(st.sob), mean: r3(st.mean), med: r3(st.med), sd: r3(st.sd),
+      segs: st.segs.map(s => ({...s, g: r3(s.g), m: r3(s.m)})), prog: st.prog.slice(-1000).map(([t, f]) => [t, r3(f)])};
+  }
+  return {app: "stats-livesplit", v: 1, name: myName(), game: R.game || "", category: R.category || "", made: today(), times};
+}
+const isCard = c => c && c.app === "stats-livesplit" && c.times && typeof c.times === "object";
+function players(){
+  const F = S.files[S.cur]; if(!F) return {list: [], ignored: [], fallback: []};
+  const me = F.R, key = norm(me.game) + "|" + norm(me.category), list = [], ignored = [], fallback = [];
+  list.push({id: "me", you: true, name: myName(), st: statsOf(me, S.method, true)});
+  for(const p of PEERS){
+    let game, cat, st;
+    if(p.kind === "lss"){ let R; try { R = parseLss(p.text); } catch(e){ continue; } game = R.game; cat = R.category; st = statsOf(R, S.method, false); }
+    else { game = p.card.game; cat = p.card.category; st = p.card.times[S.method];
+      if(!st){ st = p.card.times[S.method === "real" ? "game" : "real"]; if(st) fallback.push(p.name); } }
+    if(!st || norm(game) + "|" + norm(cat) !== key){ ignored.push(p.name); continue; }
+    list.push({id: p.id, name: p.name, st});
+  }
+  list.forEach((p, i) => p.c = `var(--c${i % 8 + 1})`);
+  return {list, ignored, fallback};
+}
+function addPeer(p){
+  const base = p.name || T("friend"); let name = base, k = 2;
+  while(PEERS.some(x => x.name === name) || name === myName()) name = `${base} ${k++}`;
+  PEERS.push({...p, id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name});
+  savePeers();
+}
+$("#peerFile").onchange = async e => {
+  const bad = [];
+  for(const f of e.target.files){
+    try {
+      const text = await f.text();
+      if(text.trim().startsWith("{")){ const c = JSON.parse(text); if(!isCard(c)) throw new Error(); addPeer({kind: "card", card: c, name: c.name}); }
+      else { parseLss(text); addPeer({kind: "lss", text, name: f.name.replace(/\.(lss|xml)$/i, "")}); }
+    } catch(err){ bad.push(f.name); }
+  }
+  e.target.value = ""; S.cnote = bad.length ? T("cBadFile", bad.join(", ")) : ""; renderCmp();
+};
+let KMODE = "";
+function cardModal(mode){
+  KMODE = mode; const m = $("#cardModal"), ta = $("#kText");
+  if(!mode){ m.hidden = true; return; }
+  const ex = mode === "export";
+  $("#kH").textContent = T(ex ? "kExportH" : "kPasteH"); $("#kP").textContent = T(ex ? "kExportP" : "kPasteP"); $("#kP").classList.remove("err");
+  ta.readOnly = ex; ta.value = ex ? JSON.stringify(makeCard()) : "";
+  $("#kClose").textContent = T("kClose"); $("#kDl").textContent = T("kDl"); $("#kDl").hidden = !ex; $("#kGo").textContent = T(ex ? "kCopy" : "kAdd");
+  m.hidden = false; ex ? ta.select() : ta.focus();
+}
+$("#cExport").onclick = () => { if(S.files.length) cardModal("export"); };
+$("#cPaste").onclick = () => cardModal("paste");
+$("#kClose").onclick = () => cardModal("");
+$("#cardModal").onclick = e => { if(e.target.id === "cardModal") cardModal(""); };
+addEventListener("keydown", e => { if(e.key === "Escape" && KMODE) cardModal(""); });
+$("#kDl").onclick = () => {
+  const c = $("#kText").value, a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([c], {type: "application/json"}));
+  a.download = `${(norm(myName()) || "stats")}-${norm(S.files[S.cur].R.game) || "game"}.json`; a.click();
+};
+$("#kGo").onclick = async () => {
+  if(KMODE === "export"){
+    try { await navigator.clipboard.writeText($("#kText").value); $("#kGo").textContent = T("kCopied"); } catch(e){ $("#kText").select(); }
+    return;
+  }
+  try { const c = JSON.parse($("#kText").value.trim()); if(!isCard(c)) throw new Error(); addPeer({kind: "card", card: c, name: c.name}); cardModal(""); S.cnote = ""; renderCmp(); }
+  catch(e){ $("#kP").textContent = T("kBad"); $("#kP").classList.add("err"); }
+};
+seg("#cSegMode", "cmode", renderCmp);
+function renderCmp(){
+  const {list, ignored, fallback} = players();
+  const R = S.files[S.cur]?.R, ranked = list.filter(p => p.st.pb != null).sort((a, b) => a.st.pb - b.st.pb);
+  const me = p => p.you && !MYNAME;  // "you" without a chosen name reads as "tu" / "you"
+  let head = T("cHeadAlone");
+  if(list.length > 1 && !ranked.length) head = T("cHeadNoPb");
+  else if(ranked.length > 1){
+    const [a, b] = ranked, d = fs(b.st.pb - a.st.pb);
+    head = b.st.pb - a.st.pb < .005 ? T("cHeadTie") : me(a) ? T("cHeadYou", d, b.name) : me(b) ? T("cHeadVsYou", a.name, d) : T("cHead", a.name, d, b.name);
+  }
+  $("#cHead").textContent = head;
+  $("#cSub").textContent = T("cSub", METHOD(S.method));
+  const notes = [S.cnote, ignored.length ? T("cIgnored", ignored.join(", ")) : "", ...fallback.map(n => T("cFallback", n, METHOD(S.method)))].filter(Boolean);
+  $("#cNote").hidden = !notes.length; $("#cNote").textContent = notes.join(" ");
+  // players table: best value of each column in gold
+  const cols = [["pb", "PB", v => fmt(v), "min"], ["sob", "Sum of best", v => fmt(v), "min"], ["mean", T("thAvg"), v => fmt(v), "min"],
+    ["med", T("thMed"), v => fmt(v), "min", "hm"], ["sd", T("consistency"), v => v ? "± " + fmt(v) : "—", "min", "hm"],
+    ["rate", T("finished"), (v, p) => `${p.st.finished} · ${(v ?? 0).toFixed(0)} %`, "max"], ["attempts", T("thAtt"), v => v, "max", "hm"]];
+  list.forEach(p => p.st.rate = p.st.attempts ? p.st.finished / p.st.attempts * 100 : null);
+  const best = {};
+  for(const [k, , , dir] of cols){ const v = list.map(p => p.st[k]).filter(x => x != null && x !== 0); if(v.length < 2) continue;
+    const b = dir === "min" ? Math.min(...v) : Math.max(...v); if(v.some(x => Math.abs(x - b) >= .0005)) best[k] = b; }
+  $("#cPlayers").innerHTML = `<thead><tr><th>${T("thPlayer")}</th>${cols.map(c => `<th class="${c[4] || ""}">${c[1]}</th>`).join("")}<th></th></tr></thead><tbody>` +
+    list.map(p => `<tr style="cursor:default"><td><span class="pname"><i style="background:${p.c}"></i><input data-id="${p.id}" value="${esc(p.name)}" aria-label="${T("nameLabel")}"></span></td>` +
+      cols.map(([k, , f, , cls]) => `<td class="${cls || ""} ${best[k] != null && p.st[k] != null && Math.abs(p.st[k] - best[k]) < .0005 ? "best" : ""}">${esc(f(p.st[k], p))}</td>`).join("") +
+      `<td>${p.you ? "" : `<button class="x" data-rm="${p.id}" title="${T("remove")}" aria-label="${T("remove")} ${esc(p.name)}">×</button>`}</td></tr>`).join("") + "</tbody>";
+  $("#cPlayers").querySelectorAll("input[data-id]").forEach(inp => inp.onchange = () => {
+    const v = inp.value.trim();
+    if(inp.dataset.id === "me"){ MYNAME = v; try { localStorage.setItem("lsstats.myname", v); } catch(e){} }
+    else { const p = PEERS.find(x => x.id === inp.dataset.id); if(p && v) p.name = v; savePeers(); }
+    renderCmp();
+  });
+  $("#cPlayers").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { PEERS = PEERS.filter(x => x.id !== b.dataset.rm); savePeers(); renderCmp(); });
+  $("#cMore").hidden = !R;
+  if(!R) return;
+  // segment by segment
+  const mode = S.cmode, mySegs = list[0].st.segs;
+  const segOf = (p, i) => p.st.segs.find(s => norm(s.n) === norm(mySegs[i].n)) || (p.st.segs.length === mySegs.length ? p.st.segs[i] : null);
+  const val = s => !s ? null : mode === "gold" ? s.g : mode === "mean" ? s.m : (s.re ? s.r / s.re * 100 : null);
+  const show = (s, v) => v == null ? "—" : mode === "resets" ? `${s.r} · ${v.toFixed(0)} %` : fmt(v);
+  const owned = list.map(() => 0);
+  const rows = mySegs.map((seg, i) => {
+    const vs = list.map(p => { const s = segOf(p, i); return {s, v: val(s)}; }), ok = vs.map(x => x.v).filter(v => v != null);
+    let b = ok.length > 1 ? Math.min(...ok) : null; if(b != null && ok.every(v => Math.abs(v - b) < .0005)) b = null;
+    vs.forEach((x, j) => { if(b != null && x.v != null && Math.abs(x.v - b) < .0005) owned[j]++; });
+    return `<tr style="cursor:default"><td>${esc(seg.n)}</td>${vs.map(x => `<td class="${b != null && x.v != null && Math.abs(x.v - b) < .0005 ? "best" : ""}">${show(x.s, x.v)}</td>`).join("")}</tr>`;
+  });
+  const most = Math.max(...owned), top = owned.indexOf(most), alone = owned.filter(x => x === most).length === 1;
+  $("#cSegH").textContent = mode === "gold" && list.length > 1 && most && alone ? (me(list[top]) ? T("cSegHYou", most, mySegs.length) : T("cSegH", list[top].name, most, mySegs.length)) : T("cSegH0");
+  $("#cSegs").innerHTML = `<thead><tr><th>${T("thSeg")}</th>${list.map(p => `<th><span class="pname" style="justify-content:flex-end"><i style="background:${p.c}"></i>${esc(p.name)}</span></th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody>`;
+  $("#cLegend").innerHTML = list.map(p => `<span><i style="background:${p.c}"></i>${esc(p.name)}</span>`).join("");
+  drawProg(list);
+}
+function drawProg(list){
+  const svg = $("#cProg"), W = svg.clientWidth, H = svg.clientHeight;
+  const lines = list.map(p => { let best = Infinity; const pts = [];
+    p.st.prog.filter(([t]) => t != null).sort((a, b) => a[0] - b[0]).forEach(([t, f]) => { if(f < best){ best = f; pts.push([t, f]); } });
+    return {p, pts}; }).filter(l => l.pts.length);
+  if(!lines.length){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">${T("cNoDates")}</text>`; svg.onpointermove = null; return; }
+  const all = lines.flatMap(l => l.pts), t0 = Math.min(...all.map(x => x[0])), t1 = Math.max(Date.now(), ...all.map(x => x[0]));
+  let lo = Math.min(...all.map(x => x[1])), hi = Math.max(...all.map(x => x[1])); const pad = (hi - lo) * .08 || 5; lo -= pad; hi += pad;
+  const m = {l: 62, r: 14, t: 12, b: 28}, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const X = t => m.l + (t1 > t0 ? (t - t0) / (t1 - t0) : .5) * iw, Y = v => m.t + (hi - v) / (hi - lo) * ih;
+  const {ticks, st} = timeTicks(lo, hi, ih);
+  let g = ticks.map(v => `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmtAx(v, st)}</text>`).join("");
+  g += `<text x="${m.l}" y="${H - 6}">${fdate(new Date(t0))}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end">${fdate(new Date(t1))}</text>`;
+  const paths = lines.map(({p, pts}) => { let d = `M${X(pts[0][0])},${Y(pts[0][1])}`; for(const [t, f] of pts.slice(1)) d += `H${X(t)}V${Y(f)}`; d += `H${X(t1)}`;
+    return `<path d="${d}" style="fill:none;stroke:${p.c};stroke-width:2.5"/>` + pts.map(([t, f]) => `<circle cx="${X(t)}" cy="${Y(f)}" r="3.5" style="fill:${p.c};stroke:var(--panel);stroke-width:1.5"/>`).join(""); }).join("");
+  svg.innerHTML = g + paths + `<g id="cHov"></g>`;
+  const hov = svg.querySelector("#cHov");
+  svg.onpointermove = e => { const b = svg.getBoundingClientRect(), x = Math.max(m.l, Math.min(W - m.r, e.clientX - b.left)), t = t0 + (x - m.l) / iw * (t1 - t0);
+    hov.innerHTML = `<line class="cross" x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}"/>`;
+    showTip(`<b>${fdate(new Date(t))}</b><br>` + lines.map(({p, pts}) => { const q = pts.filter(([tt]) => tt <= t).pop(); return `<span style="color:${p.c}">●</span> ${esc(p.name)} : ${q ? fmt(q[1]) : "—"}`; }).join("<br>"), e.clientX, e.clientY); };
+  svg.onpointerleave = () => { hov.innerHTML = ""; hideTip(); };
+}
+
 /* ---------- live run strip and update notice ---------- */
 function liveRun(st){
   const el = $("#liveRun"), F = S.files[S.cur];
@@ -780,14 +1013,15 @@ function liveRun(st){
 }
 function updNote(st){ const u = st?.update, n = $("#updNote"); n.hidden = !u; if(u) n.innerHTML = T("upd", esc(u.version), esc(u.url)); }
 
+const HASH = {wiki: "#wiki", cmp: "#compare"};
 function showView(){
-  const w = S.view === "wiki";
-  $("#statsView").hidden = w; $("#wikiView").hidden = !w; document.body.classList.toggle("wiki", w);
+  $("#statsView").hidden = S.view !== "stats"; $("#cmpView").hidden = S.view !== "cmp"; $("#wikiView").hidden = S.view !== "wiki";
+  document.body.classList.toggle("wiki", S.view !== "stats");
   $("#view").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.view));
-  if(S.files.length) w ? renderWiki() : render();
+  if(S.files.length) render();
 }
-seg("#view", "view", () => { try { history.replaceState(null, "", S.view === "wiki" ? "#wiki" : location.pathname + location.search); } catch(e){} showView(); });
-addEventListener("hashchange", () => { S.view = location.hash === "#wiki" ? "wiki" : "stats"; showView(); });
+seg("#view", "view", () => { try { history.replaceState(null, "", HASH[S.view] || location.pathname + location.search); } catch(e){} showView(); });
+addEventListener("hashchange", () => { S.view = location.hash === "#wiki" ? "wiki" : location.hash === "#compare" ? "cmp" : "stats"; showView(); });
 function setMethod(m){ S.method = m; $("#method").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m)); }
 
 function applyLang(){
@@ -1000,6 +1234,7 @@ function render(){
 
   renderSessions(A);
   if(S.view === "wiki"){ renderWiki(); return; }
+  if(S.view === "cmp"){ renderCmp(); return; }
   drawRuns(); drawHist(); renderSeg(); renderRun(); renderRank();
 }
 
@@ -1076,8 +1311,8 @@ else {
   fillSelect(); render();
 }
 showView();
-let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if(S.A && S.view === "stats"){ drawRuns(); drawHist(); drawSeg(); } }, 60); });
-ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg"));
+let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if(S.A && S.view === "stats"){ drawRuns(); drawHist(); drawSeg(); } else if(S.view === "cmp" && S.files.length) renderCmp(); }, 60); });
+ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg")); ro.observe($("#cProg"));
 }
 </script>
 </body></html>

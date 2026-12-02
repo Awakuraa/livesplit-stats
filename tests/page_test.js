@@ -60,6 +60,31 @@ function check(name, got, want) {
   await page.click("#restoreBtn");
   check("restored", await text("#tAtt"), "6 attempts");
 
+  // compare with a friend: same file, 3 s faster on two finished runs and a better Level 2 gold
+  const friendLss = fs.readFileSync(SAMPLE, "utf8").replace("00:01:00.0000000", "00:00:57.0000000")
+    .replace("00:00:58.0000000", "00:00:55.0000000").replace("<BestSegmentTime><RealTime>00:00:18.0000000", "<BestSegmentTime><RealTime>00:00:15.0000000");
+  await page.click("#view button[data-v=cmp]");
+  check("compare alone", await text("#cHead"), "Add a friend's stats to compare");
+  await page.setInputFiles("#peerFile", { name: "Alex.lss", mimeType: "application/xml", buffer: Buffer.from(friendLss) });
+  await page.waitForTimeout(300);
+  check("compare headline", await text("#cHead"), "Alex has the best PB, 3.00 s ahead of you");
+  check("compare players", await page.$$eval("#cPlayers tbody tr td:nth-child(2)", t => t.map(x => x.textContent)), ["58.00", "55.00"]);
+  check("compare golds", await text("#cSegH"), "Alex holds the most best golds: 1 of 3");
+  await page.click("#cExport");
+  const card = JSON.parse(await page.$eval("#kText", t => t.value));
+  check("card", [card.app, card.game, card.category, card.times.real.pb, card.times.game.pb], ["stats-livesplit", "Test Game", "Any%", 58, 56.5]);
+  await page.click("#kClose");
+  await page.click("#cPaste");
+  await page.fill("#kText", JSON.stringify({...card, name: "Sam", times: {...card.times, real: {...card.times.real, pb: 54}}}));
+  await page.click("#kGo");
+  await page.waitForTimeout(200);
+  check("pasted card", await text("#cHead"), "Sam has the best PB, 1.00 s ahead of Alex");
+  await page.fill("#cPlayers input[data-id=me]", "Wakura");
+  await page.press("#cPlayers input[data-id=me]", "Tab");
+  check("renamed", await page.$$eval("#cPlayers input", i => i.map(x => x.value)), ["Wakura", "Alex", "Sam"]);
+  await page.click("#cPlayers [data-rm]");
+  check("removed", await page.$$eval("#cPlayers tbody tr", t => t.length), 2);
+
   await page.click("#view button[data-v=wiki]");
   await page.waitForTimeout(500);
   check("wiki offline message", (await text("#wMsg")).startsWith("This game's records load live"), true);

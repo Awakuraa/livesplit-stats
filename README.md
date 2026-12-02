@@ -2,7 +2,7 @@
 
 **English** · [Français](#français)
 
-All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment and where your runs die. The dashboard updates itself after every finished run or reset, shows whether a PB is still possible during a run, and a wiki compares you to the speedrun.com world records. Available in English and French. Free and open source ([MIT license](LICENSE)).
+All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment and where your runs die. The dashboard updates itself after every finished run or reset, shows whether a PB is still possible during a run, compares you with your friends, and a wiki compares you to the speedrun.com world records. Available in English and French. Free and open source ([MIT license](LICENSE)).
 
 ![Dashboard preview](docs/preview.png)
 
@@ -26,6 +26,16 @@ While a run is in progress, a strip at the top of the page shows the time, the c
 ## Sessions
 
 **Your sessions** groups attempts that are less than 2 h apart: for each one, the date, length, attempts, finished runs, best and average time, and a ★ when you set a PB.
+
+## Comparing with friends
+
+The **Compare** tab puts you side by side with your friends, for the same game and category: PB, sum of best, average, median, consistency, finished runs and attempts (the best of each column in gold), every segment (golds, averages or resets, with who owns the most best golds), and everyone's PB over time on one chart.
+
+To add a friend, either:
+- drop their `.lss` file with **Add a friend**, or
+- have them click **Export my card** and send you the text (or the `.json` file); you add it with **Paste a card** or **Add a friend**. A card holds their times and stats, not their whole `.lss`.
+
+Click a name to rename it. Friends are remembered in your browser, and nothing is sent anywhere.
 
 ## Clearing your stats
 
@@ -130,7 +140,7 @@ The exe is rebuilt by GitHub Actions (`.github/workflows/exe.yml`) whenever the 
 
 ## Français
 
-Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset, te dit pendant une run si un PB est encore possible, et un wiki te compare aux records du monde de speedrun.com. Disponible en français et en anglais. Libre et gratuit ([licence MIT](LICENSE)).
+Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset, te dit pendant une run si un PB est encore possible, te compare à tes potes, et un wiki te compare aux records du monde de speedrun.com. Disponible en français et en anglais. Libre et gratuit ([licence MIT](LICENSE)).
 
 ### Le plus simple : StatsLiveSplit.exe
 
@@ -152,6 +162,16 @@ Pendant une run, un bandeau en haut de la page montre le temps, le split en cour
 ### Sessions
 
 **Tes sessions** regroupe les tentatives à moins de 2 h d'écart : pour chacune, la date, la durée, les tentatives, les runs finies, la meilleure, la moyenne, et une ★ quand tu as battu ton PB.
+
+### Se comparer à ses potes
+
+L'onglet **Comparer** te met côte à côte avec tes potes, pour le même jeu et la même catégorie : PB, sum of best, moyenne, médiane, régularité, runs finies et tentatives (le meilleur de chaque colonne en doré), chaque segment (golds, moyennes ou resets, avec qui détient le plus de meilleurs golds), et les PB de chacun au fil du temps sur un même graphique.
+
+Pour ajouter un pote :
+- glisse son fichier `.lss` avec **Ajouter un pote**, ou
+- il clique sur **Exporter ma carte** et t'envoie le texte (ou le fichier `.json`) ; tu l'ajoutes avec **Coller une carte** ou **Ajouter un pote**. Une carte contient ses temps et ses stats, pas tout son `.lss`.
+
+Clique sur un nom pour le changer. Les potes sont retenus dans ton navigateur, et rien n'est envoyé nulle part.
 
 ### Vider les stats
 
