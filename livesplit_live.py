@@ -29,6 +29,7 @@ import socket
 import sys
 import threading
 import time
+import urllib.request
 import webbrowser
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -37,12 +38,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 FROZEN = getattr(sys, "frozen", False)  # running as StatsLiveSplit.exe
 PAGE = os.path.join(getattr(sys, "_MEIPASS", HERE), "livesplit-stats.html")
+VERSION_FILE = os.path.join(getattr(sys, "_MEIPASS", HERE), "VERSION")
+RELEASES_API = "https://api.github.com/repos/Awakuraa/livesplit-stats/releases/latest"
+MATCH_WINDOW = 15 * 60  # a live record and a saved attempt can be this far apart (clock drift)
+TOLERANCE = 0.02  # LiveSplit's server rounds times; saved splits are exact
 LANG = "en"
 MSG = {
     "fr": {
         "store_bad": "  ! {store} illisible, on repart de zéro",
         "lss_bad": "  ! lecture du .lss impossible ({e}), nouvel essai bientôt",
         "pruned": "  {n} run(s) déjà sauvegardée(s) dans le .lss, retirée(s) du direct",
+        "update": "  ★ Nouvelle version {v} disponible : {url}",
         "reloaded": "  .lss rechargé",
         "done": "  ✓ run finie : {t}  ({m})",
         "reset": "  × reset pendant {s}",
@@ -73,11 +79,13 @@ MSG = {
         "h_method": "méthode de temps si elle ne peut pas être détectée (défaut real)",
         "h_noopen": "ne pas ouvrir le navigateur",
         "h_lang": "langue du programme et de la page (fr ou en), retenue pour la suite",
+        "h_noupdate": "ne pas vérifier s'il existe une nouvelle version",
     },
     "en": {
         "store_bad": "  ! {store} is unreadable, starting fresh",
         "lss_bad": "  ! can't read the .lss ({e}), retrying soon",
         "pruned": "  {n} run(s) already saved in the .lss, removed from the live list",
+        "update": "  ★ New version {v} available: {url}",
         "reloaded": "  .lss reloaded",
         "done": "  ✓ run finished: {t}  ({m})",
         "reset": "  × reset in {s}",
@@ -108,6 +116,7 @@ MSG = {
         "h_method": "timing method if it can't be detected (default real)",
         "h_noopen": "don't open the browser",
         "h_lang": "language of the program and the page (en or fr), remembered",
+        "h_noupdate": "don't check for a new version",
     },
 }
 
@@ -166,6 +175,88 @@ def from_iso(s):
     return datetime.strptime(s, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)
 
 
+def saved_attempts(root):
+    """Attempts saved in a .lss: start (UTC), final times and segment times per method."""
+    out = {}
+    for a in root.findall("AttemptHistory/Attempt"):
+        try:
+            aid = int(a.get("id"))
+            started = datetime.strptime(a.get("started", ""), "%m/%d/%Y %H:%M:%S").replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError):
+            continue
+        out[aid] = {"id": aid, "started": started, "real": parse_time(a.findtext("RealTime")),
+                    "game": parse_time(a.findtext("GameTime")), "segs": {}}
+    for i, seg in enumerate(root.findall("Segments/Segment")):
+        for t in seg.findall("SegmentHistory/Time"):
+            try:
+                aid = int(t.get("id"))
+            except (TypeError, ValueError):
+                continue
+            if aid in out:
+                out[aid]["segs"][i] = {"real": parse_time(t.findtext("RealTime")), "game": parse_time(t.findtext("GameTime"))}
+    return list(out.values())
+
+
+def match_saved(rec, saved, used):
+    """The saved attempt that is the same run as a live record, or None."""
+    m, t0 = rec.get("method") or "real", from_iso(rec["started"])
+    best, best_dt = None, None
+    for a in saved:
+        if a["id"] in used:
+            continue
+        dt = abs((a["started"] - t0).total_seconds())
+        if dt > MATCH_WINDOW:
+            continue
+        if rec["final"] is not None:
+            if a[m] is None or abs(a[m] - rec["final"]) > TOLERANCE:
+                continue
+        else:
+            if a["real"] is not None and a["real"] > 0:
+                continue
+            if sorted(a["segs"]) != list(range(len(rec["segs"]))):
+                continue
+        same = all(v is None or a["segs"].get(i, {}).get(m) is None or abs(a["segs"][i][m] - v) <= TOLERANCE
+                   for i, v in enumerate(rec["segs"]))
+        if same and (best is None or dt < best_dt):
+            best, best_dt = a, dt
+    return best
+
+
+def local_version():
+    try:
+        with open(VERSION_FILE, encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def vtuple(v):
+    try:
+        return tuple(int(x) for x in v.lstrip("vV").split("."))
+    except (AttributeError, ValueError):
+        return ()
+
+
+def check_update(tr):
+    """Looks for a newer release on GitHub; shows it in the console and on the page."""
+    mine = local_version()
+    if not mine:
+        return
+    try:
+        req = urllib.request.Request(RELEASES_API, headers={"User-Agent": "StatsLiveSplit", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            rel = json.load(r)
+    except Exception:
+        return
+    tag, url = rel.get("tag_name"), rel.get("html_url")
+    if tag and url and vtuple(tag) > vtuple(mine):
+        with tr.lock:
+            tr.update = {"version": tag, "url": url}
+            tr.status = {**tr.status, "update": tr.update}
+            tr.version += 1
+        print(_("update", v=tag, url=url))
+
+
 class LiveSplit:
     """Minimal client for LiveSplit's TCP server (one command, one response line)."""
 
@@ -205,7 +296,8 @@ class Tracker(threading.Thread):
         self.lock = threading.Lock()
         self.version = 0
         self.records = []
-        self.lss_text, self.lss_mtime, self.names = "", None, []
+        self.lss_text, self.lss_mtime, self.names, self.saved = "", None, [], []
+        self.update = None
         self.status = {"connected": False, "phase": None}
         self.cur = None
         self.prev_phase = None
@@ -238,24 +330,34 @@ class Tracker(threading.Thread):
             print(_("lss_bad", e=e))
             return
         names = [(s.findtext("Name") or f"Segment {i + 1}").strip() for i, s in enumerate(root.findall("Segments/Segment"))]
-        starts = []
-        for a in root.findall("AttemptHistory/Attempt"):
-            try:
-                starts.append(datetime.strptime(a.get("started", ""), "%m/%d/%Y %H:%M:%S").replace(tzinfo=timezone.utc))
-            except ValueError:
-                pass
         with self.lock:
             self.lss_text, self.lss_mtime, self.names = text, mtime, names
-            if starts:  # anything started before the last saved attempt is already in the .lss
-                cut = max(starts) + timedelta(seconds=3)
-                before = len(self.records)
-                self.records = [r for r in self.records if from_iso(r["started"]) > cut]
-                if len(self.records) != before:
-                    print(_("pruned", n=before - len(self.records)))
-                    self.save()
+            self.saved = saved_attempts(root)
+            pruned = self.prune()
+            if pruned:
+                print(_("pruned", n=pruned))
+                self.save()
             self.version += 1
         if not force:
             print(_("reloaded"))
+
+    def prune(self):
+        """Drops live records that LiveSplit has since saved in the .lss (call with the lock held).
+
+        A record matches a saved attempt that started within MATCH_WINDOW and has the
+        same final time (finished runs) or the same segment times (resets), so a
+        clock difference between the PC and LiveSplit's synced time doesn't matter.
+        """
+        used, keep = set(), []
+        for r in self.records:
+            a = match_saved(r, self.saved, used)
+            if a is None:
+                keep.append(r)
+            else:
+                used.add(a["id"])
+        n = len(self.records) - len(keep)
+        self.records = keep
+        return n
 
     def save(self):
         tmp = self.store + ".tmp"
@@ -390,8 +492,15 @@ class Tracker(threading.Thread):
         self.prev_phase = phase
         split = self.names[idx] if 0 <= idx < n else None
         with self.lock:
-            self.status = {"connected": True, "phase": phase, "split": split, "time": now_t,
-                           "method": (self.cur or {}).get("method") or self.last_method}
+            c = self.cur
+            last_split = None
+            if c and 0 < idx <= n:
+                last_split = c["cums"][idx - 1]
+            elif c and idx == 0 and c["known_from"] == 0:
+                last_split = 0.0
+            self.status = {"connected": True, "phase": phase, "split": split, "idx": idx, "time": now_t,
+                           "last_split": last_split, "method": (c or {}).get("method") or self.last_method,
+                           "update": self.update}
 
     def run(self):
         warned = False
@@ -410,7 +519,7 @@ class Tracker(threading.Thread):
                 self.ls.close()
                 self.prev_phase = None
                 with self.lock:
-                    self.status = {"connected": False, "phase": None}
+                    self.status = {"connected": False, "phase": None, "update": self.update}
                 if not warned:
                     print(_("no_ls", addr=f"{self.ls.host}:{self.ls.port}"))
                     warned = True
@@ -420,7 +529,7 @@ class Tracker(threading.Thread):
 def fmt(s):
     if s is None:
         return "—"
-    h, r = divmod(abs(s), 3600)
+    h, r = divmod(round(abs(s), 2), 3600)
     m, x = divmod(r, 60)
     return (f"{int(h)}:{int(m):02d}:{x:05.2f}" if h else f"{int(m)}:{x:05.2f}" if m else f"{x:.2f}")
 
@@ -536,6 +645,7 @@ def main():
     p.add_argument("--livesplit", default="localhost:16834", help=_("h_ls"))
     p.add_argument("--method", choices=["real", "game"], default="real", help=_("h_method"))
     p.add_argument("--no-open", action="store_true", help=_("h_noopen"))
+    p.add_argument("--no-update-check", action="store_true", help=_("h_noupdate"))
     a = p.parse_args()
     if lang_arg:
         cfg["lang"] = lang_arg
@@ -568,6 +678,8 @@ def main():
         time.sleep(2)
         return
     tr.start()
+    if not a.no_update_check:
+        threading.Thread(target=check_update, args=(tr,), daemon=True).start()
     print(_("live", url=url))
     print(_("splits", p=lss))
     print(_("count", n=len(tr.records)))

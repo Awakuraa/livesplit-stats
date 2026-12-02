@@ -112,7 +112,7 @@ def fmt(sec, signed=False):
     if sec is None or (isinstance(sec, float) and math.isnan(sec)):
         return "—"
     sign = ("+" if sec >= 0 else "-") if signed else ("-" if sec < 0 else "")
-    h, rem = divmod(abs(sec), 3600)
+    h, rem = divmod(round(abs(sec), 2), 3600)
     m, s = divmod(rem, 60)
     if h >= 1:
         return f"{sign}{int(h)}:{int(m):02d}:{s:05.2f}"

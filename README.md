@@ -2,7 +2,7 @@
 
 **English** · [Français](#français)
 
-All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment and where your runs die. The dashboard updates itself after every finished run or reset, and a Celeste wiki compares you to the world records. Available in English and French.
+All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment and where your runs die. The dashboard updates itself after every finished run or reset, shows whether a PB is still possible during a run, and a wiki compares you to the speedrun.com world records. Available in English and French. Free and open source ([MIT license](LICENSE)).
 
 ![Dashboard preview](docs/preview.png)
 
@@ -17,13 +17,28 @@ To use another file, drop a different `.lss` on the exe. If Windows shows “Win
 
 The language follows Windows (French or English). Switch it with the **EN / FR** buttons on the page, or start the program with `--lang en` or `--lang fr` (remembered).
 
+When a newer version is published, the black window and the page tell you, with a download link.
+
+## During a run
+
+While a run is in progress, a strip at the top of the page shows the time, the current split, how far ahead or behind your PB you were at the last split, the best possible time (your time so far plus your golds for the rest) and whether a PB is still possible.
+
+## Sessions
+
+**Your sessions** groups attempts that are less than 2 h apart: for each one, the date, length, attempts, finished runs, best and average time, and a ★ when you set a PB.
+
 ## Clearing your stats
 
 **Clear stats**, at the bottom of the timer panel, makes every stat start from zero: runs, PB, golds, averages and resets. It asks twice: once to continue, then you type `RESET`. Your `.lss` file is never modified: the dashboard just ignores the attempts made before that moment, and **Restore the full history** brings them back.
 
-## Celeste wiki
+## Wiki
 
-The **Celeste wiki** tab lists the speedrun.com world records for each chapter (Clear, with dash; Farewell without Farewell Skip) and for every full-game category, with the runner, the date and the video. When your loaded file is Celeste, it puts your gold next to each chapter WR, shows where the gap is the biggest, and gives tips based on your own stats. The records are saved in the page; **Refresh** fetches the latest ones from speedrun.com.
+The **Wiki** tab shows the speedrun.com world records for the game of your loaded file: every full-game category and every level, with the runner, the date and the video. It puts your gold next to each level WR (when your segment names match the levels), shows where the gap is the biggest, and gives tips based on your own stats.
+
+- **Celeste**: chapter records (Clear, with dash; Farewell without Farewell Skip) are saved in the page, so they show even offline; **Refresh** fetches the latest ones.
+- **Any other game**: the records are looked up live on speedrun.com, using the subcategory the site shows by default. This needs the exe, GitHub or a local copy of the page: some sandboxed previews can't reach speedrun.com.
+
+![Wiki preview](docs/wiki.png)
 
 ## With Python
 
@@ -56,6 +71,7 @@ Runs seen live are kept in `<your file>.live.json`, next to the `.lss`. When you
 | `--livesplit` | LiveSplit server address | `localhost:16834` |
 | `--method` | timing method if detection fails (`real` or `game`) | `real` |
 | `--no-open` | don't open the browser | |
+| `--no-update-check` | don't check for a new version | |
 
 ### Without running anything
 
@@ -74,6 +90,19 @@ Prints a summary and writes `report.html` (the dashboard with your file already 
 - LiveSplit only writes the history to the `.lss` when you save your splits (right-click → **Save Splits**). Live mode sees every run.
 - Attempts removed with “Clean history” in LiveSplit are no longer in the file.
 - If two splits happen less than 0.2 s apart, live mode only sees the second one: the first segment then counts as skipped.
+- A live run is recognised in the `.lss` by its times (within 0.02 s) and a start up to 15 minutes apart, so a clock difference between your PC and LiveSplit doesn't create duplicates.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+```bash
+node tests/page_test.js
+```
+
+The first runs the Python tests (stats, live recording against a fake LiveSplit server, duplicate removal). The second opens the dashboard in Chromium with [Playwright](https://playwright.dev) and checks the numbers it shows. Both use `tests/fixtures/sample.lss`, a small file whose results are worked out by hand, and both run on GitHub for every push (`.github/workflows/tests.yml`).
 
 ## Releasing
 
@@ -89,14 +118,17 @@ The exe is rebuilt by GitHub Actions (`.github/workflows/exe.yml`) whenever the 
 | `start.bat` | Windows launcher (with Python installed) |
 | `livesplit_stats.py` | one-off report: summary, dashboard and CSV export |
 | `assets/icon.ico` | exe icon |
-| `.github/workflows/exe.yml` | builds and publishes StatsLiveSplit.exe |
-| `VERSION` | number of the next release |
+| `.github/workflows/exe.yml` | tests, builds and publishes StatsLiveSplit.exe |
+| `.github/workflows/tests.yml` | runs the tests on every push |
+| `tests/` | Python tests, browser test and the sample `.lss` |
+| `VERSION` | number of the current release (also used for update checks) |
+| `LICENSE` | MIT license |
 
 ---
 
 ## Français
 
-Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset, et un wiki Celeste te compare aux records du monde. Disponible en français et en anglais.
+Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset, te dit pendant une run si un PB est encore possible, et un wiki te compare aux records du monde de speedrun.com. Disponible en français et en anglais. Libre et gratuit ([licence MIT](LICENSE)).
 
 ### Le plus simple : StatsLiveSplit.exe
 
@@ -109,13 +141,26 @@ Pour changer de fichier, glisse un autre `.lss` sur l'exe. Si Windows affiche «
 
 La langue suit celle de Windows (français ou anglais). Change-la avec les boutons **EN / FR** de la page, ou lance le programme avec `--lang fr` ou `--lang en` (c'est retenu).
 
+Quand une nouvelle version sort, la fenêtre noire et la page te le disent, avec un lien pour la télécharger.
+
+### Pendant une run
+
+Pendant une run, un bandeau en haut de la page montre le temps, le split en cours, ton avance ou ton retard sur le PB au dernier split, le meilleur temps possible (ton temps actuel plus tes golds pour la suite) et si un PB est encore possible.
+
+### Sessions
+
+**Tes sessions** regroupe les tentatives à moins de 2 h d'écart : pour chacune, la date, la durée, les tentatives, les runs finies, la meilleure, la moyenne, et une ★ quand tu as battu ton PB.
+
 ### Vider les stats
 
 **Vider les stats**, en bas du panneau du chrono, fait repartir toutes les stats de zéro : runs, PB, golds, moyennes et resets. Il demande deux fois : une fois pour continuer, puis il faut taper `RESET`. Ton fichier `.lss` n'est jamais modifié : le tableau de bord ignore simplement les tentatives faites avant ce moment, et **Restaurer tout l'historique** les fait revenir.
 
-### Wiki Celeste
+### Wiki
 
-L'onglet **Wiki Celeste** liste les records du monde speedrun.com de chaque chapitre (Clear, avec dash ; Farewell sans Farewell Skip) et de chaque catégorie complète, avec le runner, la date et la vidéo. Quand ton fichier chargé est Celeste, il met ton gold à côté de chaque WR de chapitre, montre où l'écart est le plus grand et donne des conseils tirés de tes propres stats. Les records sont enregistrés dans la page ; **Actualiser** va chercher les plus récents sur speedrun.com.
+L'onglet **Wiki** montre les records du monde speedrun.com du jeu de ton fichier : chaque catégorie complète et chaque niveau, avec le runner, la date et la vidéo. Il met ton gold à côté de chaque WR de niveau (quand le nom de tes segments correspond), montre où l'écart est le plus grand et donne des conseils tirés de tes propres stats.
+
+- **Celeste** : les records des chapitres (Clear, avec dash ; Farewell sans Farewell Skip) sont enregistrés dans la page et s'affichent même hors ligne ; **Actualiser** va chercher les plus récents.
+- **Tous les autres jeux** : les records sont cherchés en direct sur speedrun.com, avec la sous-catégorie affichée par défaut sur le site. Il faut l'exe, GitHub ou une copie locale de la page : certains aperçus isolés n'ont pas accès à speedrun.com.
 
 ### Avec Python
 
@@ -140,6 +185,11 @@ Les runs vues en direct sont gardées dans `<ton fichier>.live.json`, à côté 
 - LiveSplit n'écrit l'historique dans le `.lss` que quand tu sauvegardes tes splits (clic droit → **Save Splits**). Le mode direct, lui, voit toutes les runs.
 - Les tentatives effacées par « Clean history » dans LiveSplit ne sont plus dans le fichier.
 - Si deux splits arrivent à moins de 0,2 s d'écart, le mode direct ne voit que le second : le premier segment est alors compté comme sauté.
+- Une run vue en direct est reconnue dans le `.lss` grâce à ses temps (à 0,02 s près) et à un départ à moins de 15 minutes : un décalage d'horloge entre ton PC et LiveSplit ne crée donc pas de doublon.
+
+### Tests
+
+`python -m unittest discover -s tests -v` lance les tests Python, et `node tests/page_test.js` ouvre le tableau de bord dans Chromium pour vérifier les chiffres affichés. Les deux tournent sur GitHub à chaque push.
 
 ### Publier une version
 
