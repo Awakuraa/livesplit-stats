@@ -36,7 +36,9 @@ While a run is in progress, a strip at the top of the page shows the time, the c
 The **Wiki** tab shows the speedrun.com world records for the game of your loaded file: every full-game category and every level, with the runner, the date and the video. It puts your gold next to each level WR (when your segment names match the levels), shows where the gap is the biggest, and gives tips based on your own stats.
 
 - **Celeste**: chapter records (Clear, with dash; Farewell without Farewell Skip) are saved in the page, so they show even offline; **Refresh** fetches the latest ones.
-- **Any other game**: the records are looked up live on speedrun.com, using the subcategory the site shows by default. This needs the exe, GitHub or a local copy of the page: some sandboxed previews can't reach speedrun.com.
+- **Any other game**: the records are looked up live on speedrun.com. This needs the exe, GitHub or a local copy of the page: some sandboxed previews can't reach speedrun.com.
+
+The game is recognised from the name in your `.lss` and shown in a menu: if it picked the wrong one (a mod, a category extension…), choose the right game and it's remembered. For the subcategory (for example No Major Glitches or All Glitches), the wiki uses the speedrun.com variables LiveSplit saves in your `.lss` when you set them in **Edit Splits → Additional Info**; otherwise it uses the one speedrun.com shows by default, and says so.
 
 ![Wiki preview](docs/wiki.png)
 
@@ -160,7 +162,9 @@ Pendant une run, un bandeau en haut de la page montre le temps, le split en cour
 L'onglet **Wiki** montre les records du monde speedrun.com du jeu de ton fichier : chaque catégorie complète et chaque niveau, avec le runner, la date et la vidéo. Il met ton gold à côté de chaque WR de niveau (quand le nom de tes segments correspond), montre où l'écart est le plus grand et donne des conseils tirés de tes propres stats.
 
 - **Celeste** : les records des chapitres (Clear, avec dash ; Farewell sans Farewell Skip) sont enregistrés dans la page et s'affichent même hors ligne ; **Actualiser** va chercher les plus récents.
-- **Tous les autres jeux** : les records sont cherchés en direct sur speedrun.com, avec la sous-catégorie affichée par défaut sur le site. Il faut l'exe, GitHub ou une copie locale de la page : certains aperçus isolés n'ont pas accès à speedrun.com.
+- **Tous les autres jeux** : les records sont cherchés en direct sur speedrun.com. Il faut l'exe, GitHub ou une copie locale de la page : certains aperçus isolés n'ont pas accès à speedrun.com.
+
+Le jeu est reconnu d'après le nom écrit dans ton `.lss` et affiché dans un menu : s'il s'est trompé (un mod, des category extensions…), choisis le bon jeu, le choix est retenu. Pour la sous-catégorie (par exemple No Major Glitches ou All Glitches), le wiki utilise les variables speedrun.com que LiveSplit enregistre dans ton `.lss` quand tu les règles dans **Edit Splits → Additional Info** ; sinon il prend celle que speedrun.com affiche par défaut, et le dit.
 
 ### Avec Python
 

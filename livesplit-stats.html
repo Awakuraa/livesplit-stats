@@ -134,6 +134,7 @@ a{color:var(--blue)}
 .liverun{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:14px 0 0;padding:12px 16px;border-radius:10px;background:var(--win);color:var(--wink);border:1px solid var(--winline);font-size:15px}
 .liverun b{font:600 22px "Chakra Petch",sans-serif;font-variant-numeric:tabular-nums}
 .liverun .m{color:var(--wink2)}.liverun .ok{color:var(--wgreen)}.liverun .ko{color:#ff5c5c}.liverun .gd{color:var(--wgold)}
+#wPick{max-width:100%}
 .src{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
 @media(max-width:1000px){.hero{grid-template-columns:1fr}.g3{grid-template-columns:1fr}}
 @media(max-width:760px){.g2{grid-template-columns:1fr}.brand{width:100%}}
@@ -246,6 +247,7 @@ a{color:var(--blue)}
     <div class="card">
       <h1 id="wHead"></h1>
       <p class="sub" id="wSub"></p>
+      <div class="src" id="wPickRow" hidden><label class="lbl" for="wPick" data-i="wPickL"></label><select id="wPick"></select><span class="sub" id="wVars" style="margin:0"></span></div>
       <div class="scroll"><table id="wLevels"></table></div>
       <div class="src"><span class="sub" id="wSrc" style="margin:0"></span><button class="btn" id="wRefresh" data-i="wRefresh"></button></div>
     </div>
@@ -361,10 +363,11 @@ const I18N = {
     lrRun: "Run en cours", lrPace: d => `${d} sur le PB au dernier split`, lrBpt: t => `meilleur temps possible ${t}`, lrYes: "PB encore possible", lrNo: "PB hors de portée", lrFirst: "premier PB en jeu",
     wAnyLabel: c => `${c} · record du monde`, wLoadFile: "Charge ton .lss de ce jeu pour te comparer",
     wHeadOther: g => `Les records du monde de ${g}`,
-    wSubOther: c => `Records speedrun.com, avec la sous-catégorie affichée par défaut sur le site${c ? ` ; niveaux en ${c}` : ""}. Ton gold vient de ton fichier, quand le nom du segment correspond au niveau.`,
+    wSubOther: c => `Records speedrun.com de ce jeu${c ? ` ; niveaux en ${c}` : ""}. Ton gold vient de ton fichier, quand le nom du segment correspond au niveau.`,
     wNoLevels: "Ce jeu n'a pas de classement par niveau sur speedrun.com.", wNotFound: g => `${g} n'a pas été trouvé sur speedrun.com.`,
     wOffline: "Les records de ce jeu se chargent en direct depuis speedrun.com, et cette page n'y a pas accès. Ouvre-la avec StatsLiveSplit.exe ou depuis GitHub pour les voir.",
     wLoadingGame: g => `Recherche des records de ${g} sur speedrun.com…`,
+    wPickL: "Jeu reconnu d'après ton .lss :", wVarsFile: v => `Sous-catégorie lue dans ton .lss : ${v}.`, wVarsDefault: v => `Sous-catégorie par défaut du site : ${v}. Choisis la tienne dans LiveSplit (Edit Splits → Additional Info) pour l'utiliser ici.`,
     tipGuidesG: u => `Guides et ressources de la communauté : <a href="${u}/guides" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, "")}/guides</a>.`,
     tipBoardsG: u => `Classements complets, avec toutes les variantes : <a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, "")}</a>.`,
     demoGame: "Jeu d'exemple", demoSegs: ["Prologue", "Forêt", "Château", "Boss 1", "Égouts", "Tour", "Boss final"],
@@ -434,10 +437,11 @@ const I18N = {
     lrRun: "Run in progress", lrPace: d => `${d} vs PB at the last split`, lrBpt: t => `best possible time ${t}`, lrYes: "PB still possible", lrNo: "PB out of reach", lrFirst: "first PB on the line",
     wAnyLabel: c => `${c} · world record`, wLoadFile: "Load your .lss for this game to compare",
     wHeadOther: g => `${g} world records`,
-    wSubOther: c => `speedrun.com records, using the subcategory the site shows by default${c ? `; levels in ${c}` : ""}. Your gold comes from your file, when the segment name matches the level.`,
+    wSubOther: c => `speedrun.com records for this game${c ? `; levels in ${c}` : ""}. Your gold comes from your file, when the segment name matches the level.`,
     wNoLevels: "This game has no individual level leaderboards on speedrun.com.", wNotFound: g => `${g} wasn't found on speedrun.com.`,
     wOffline: "This game's records load live from speedrun.com, and this page can't reach it. Open it with StatsLiveSplit.exe or from GitHub to see them.",
     wLoadingGame: g => `Looking up ${g} records on speedrun.com…`,
+    wPickL: "Game recognised from your .lss:", wVarsFile: v => `Subcategory read from your .lss: ${v}.`, wVarsDefault: v => `The site's default subcategory: ${v}. Pick yours in LiveSplit (Edit Splits → Additional Info) to use it here.`,
     tipGuidesG: u => `Community guides and resources: <a href="${u}/guides" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, "")}/guides</a>.`,
     tipBoardsG: u => `Full leaderboards with every variant: <a href="${u}" target="_blank" rel="noopener">${u.replace(/^https:\/\/(www\.)?/, "")}</a>.`,
     demoGame: "Sample game", demoSegs: ["Prologue", "Forest", "Castle", "Boss 1", "Sewers", "Tower", "Final boss"],
@@ -479,7 +483,10 @@ function parseLss(text){
   });
   if(!segments.length) throw new Error(T("errNoSeg"));
   for(const s of segments) for(const id of s.hist.keys()) if(id > 0 && !attempts.has(id)) attempts.set(id, {id, date:null, real:null, game:null});
-  return {game: kid(root,"GameName")?.textContent.trim() || "", category: kid(root,"CategoryName")?.textContent.trim() || "", attempts: [...attempts.values()].sort((a,b)=>a.id-b.id), segments};
+  // speedrun.com variables LiveSplit saves in <Metadata> (Edit Splits → Additional Info)
+  const vars = {};
+  for(const v of kids(kid(kid(root,"Metadata"),"Variables"), "Variable")){ const n = v.getAttribute("name"), x = (v.textContent || "").trim(); if(n && x) vars[n] = x; }
+  return {game: kid(root,"GameName")?.textContent.trim() || "", category: kid(root,"CategoryName")?.textContent.trim() || "", vars, attempts: [...attempts.values()].sort((a,b)=>a.id-b.id), segments};
 }
 const gameName = R => R.demo ? T("demoGame") : (R.game || T("unknownGame"));
 
@@ -612,22 +619,42 @@ async function top1(path){
   if(!run) return null;
   return {t: run.times.primary_t, p: d.players.data.map(x => x.rel === "user" ? x.names.international : x.name), d: run.date, v: run.videos?.links?.[0]?.uri || null, u: run.weblink};
 }
-async function fetchOther(name){
-  const games = await api(`/games?name=${encodeURIComponent(name)}&max=10`);
-  if(!games.length) return null;
-  const g = games.find(x => norm(x.names.international) === norm(name)) || games[0];
+let PICKS = {};  // lss game name -> speedrun.com game id chosen by the viewer
+try { PICKS = JSON.parse(localStorage.getItem("lsstats.picks") || "{}") || {}; } catch(e){}
+const CANDS = {};  // norm(name) -> {state, list}
+function searchGames(name){
+  const k = norm(name);
+  if(!CANDS[k]){
+    CANDS[k] = {state: "loading", list: []};
+    CANDS[k].p = api(`/games?name=${encodeURIComponent(name)}&max=10`)
+      .then(gs => { CANDS[k] = {state: "ok", list: gs.map(g => ({id: g.id, name: g.names.international, year: g.released, g}))}; })
+      .catch(() => { CANDS[k] = {state: "error", list: []}; })
+      .then(() => { if(S.view === "wiki") renderWiki(); });
+  }
+  return CANDS[k];
+}
+async function fetchOther(R, choice){
+  const c = searchGames(R.game); if(c.p) await c.p;
+  if(CANDS[norm(R.game)].state === "error") throw new Error("speedrun.com unreachable");
+  const list = CANDS[norm(R.game)].list;
+  let g;
+  if(choice) g = list.find(x => x.id === choice)?.g || await api(`/games/${choice}`);
+  else { const hit = list.find(x => norm(x.name) === norm(R.game)) || list[0]; if(!hit) return null; g = hit.g; }
   const [cats, levels, vars] = await Promise.all([api(`/games/${g.id}/categories?miscellaneous=no`), api(`/games/${g.id}/levels`), api(`/games/${g.id}/variables`)]);
-  // use the subcategory speedrun.com shows by default, like its own leaderboard pages
+  // subcategory: the one saved in the .lss when it matches, else the one speedrun.com shows by default
+  const mine = Object.fromEntries(Object.entries(R.vars || {}).map(([n, v]) => [norm(n), norm(v)]));
   const subs = (catId, level) => vars.filter(v => v["is-subcategory"] && (v.category == null || v.category === catId) &&
     (level ? (v.scope.type === "single-level" ? v.scope.level === level : ["global", "all-levels"].includes(v.scope.type)) : ["global", "full-game"].includes(v.scope.type)))
-    .map(v => { const val = v.values.default || Object.keys(v.values.values)[0]; return {q: `var-${v.id}=${val}`, label: v.values.values[val]?.label}; });
+    .map(v => { const hit = Object.entries(v.values.values).find(([, x]) => mine[norm(v.name)] === norm(x.label));
+      const val = hit ? hit[0] : (v.values.default || Object.keys(v.values.values)[0]);
+      return {q: `var-${v.id}=${val}`, label: v.values.values[val]?.label, file: !!hit}; });
   const board = (path, sv) => top1(path + (sv.length ? "?" + sv.map(x => x.q).join("&") : ""));
   const named = (name, sv) => sv.length ? `${name} (${sv.map(x => x.label).filter(Boolean).join(", ")})` : name;
   const il = cats.find(c => c.type === "per-level");
   const fg = (await Promise.all(cats.filter(c => c.type === "per-game").slice(0, 15).map(async c => { const sv = subs(c.id);
-    return {name: named(c.name, sv), base: c.name, wr: await board(`/leaderboards/${g.id}/category/${c.id}`, sv)}; }))).filter(c => c.wr);
+    return {name: named(c.name, sv), base: c.name, sub: sv.map(x => x.label).filter(Boolean).join(", "), fromFile: sv.some(x => x.file), wr: await board(`/leaderboards/${g.id}/category/${c.id}`, sv)}; }))).filter(c => c.wr);
   const lv = il ? (await Promise.all(levels.slice(0, 30).map(async l => ({name: l.name, wr: await board(`/leaderboards/${g.id}/level/${l.id}/${il.id}`, subs(il.id, l.id))})))).filter(l => l.wr) : [];
-  return {title: g.names.international, web: g.weblink, ilCat: il?.name || null, fetched: today(), fg, levels: lv};
+  return {id: g.id, title: g.names.international, web: g.weblink, ilCat: il?.name || null, fetched: today(), fg, levels: lv};
 }
 async function refreshCeleste(){
   const api0 = `/leaderboards/${WIKI0.game}`;
@@ -636,14 +663,15 @@ async function refreshCeleste(){
   WIKI = {...WIKI0, fetched: today(), levels, fg};
   try { localStorage.setItem("lsstats.wiki", JSON.stringify(WIKI)); } catch(e){}
 }
+const otherKey = R => norm(R.game) + "|" + (PICKS[norm(R.game)] || "");
 function wikiSource(){
-  const R = S.files[S.cur]?.R;
-  if(!R || R.demo || !R.game || isCeleste(R))
-    return {kind: "celeste", d: {...WIKI, title: "Celeste", web: "https://www.speedrun.com/celeste", note: T("wSub"), hero: WIKI.fg.find(c => c.name === "Any%")}};
-  const k = norm(R.game), o = OTHER[k];
+  const R = S.files[S.cur]?.R, choice = R && PICKS[norm(R.game)];
+  if(!R || R.demo || !R.game || (choice ? choice === WIKI0.game : isCeleste(R)))
+    return {kind: "celeste", d: {...WIKI, id: WIKI0.game, title: "Celeste", web: "https://www.speedrun.com/celeste", note: T("wSub"), hero: WIKI.fg.find(c => c.name === "Any%")}};
+  const k = otherKey(R), o = OTHER[k];
   if(!o){
     OTHER[k] = {state: "loading"};
-    fetchOther(R.game).then(d => { OTHER[k] = d ? {state: "ok", d} : {state: "none"}; }, () => { OTHER[k] = {state: "error"}; })
+    fetchOther(R, choice).then(d => { OTHER[k] = d ? {state: "ok", d} : {state: "none"}; }, () => { OTHER[k] = {state: "error"}; })
       .then(() => { if(S.view === "wiki") renderWiki(); });
     return {kind: "loading", game: R.game};
   }
@@ -651,12 +679,29 @@ function wikiSource(){
   const d = o.d;
   return {kind: "other", d: {...d, note: T("wSubOther", d.ilCat) + (d.levels.length ? "" : " " + T("wNoLevels")), hero: d.fg.find(c => norm(c.base) === norm(R.category)) || d.fg[0]}};
 }
+function renderPick(R, d, hero){
+  const row = $("#wPickRow"), sel = $("#wPick");
+  if(!R || R.demo || !R.game){ row.hidden = true; return; }
+  const c = searchGames(R.game);
+  const list = c.list.some(x => x.id === d.id) ? c.list : [{id: d.id, name: d.title, year: null}, ...c.list];
+  sel.innerHTML = list.map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.year ? ` (${x.year})` : ""}</option>`).join("");
+  sel.value = d.id; sel.disabled = list.length < 2;
+  $("#wVars").textContent = hero && hero.sub ? T(hero.fromFile ? "wVarsFile" : "wVarsDefault", hero.sub) : "";
+  row.hidden = false;
+}
+$("#wPick").onchange = e => {
+  const R = S.files[S.cur]?.R; if(!R) return;
+  PICKS[norm(R.game)] = e.target.value;
+  try { localStorage.setItem("lsstats.picks", JSON.stringify(PICKS)); } catch(err){}
+  renderWiki();
+};
 function renderWiki(){
   const src = wikiSource(), R = S.files[S.cur]?.R, A = S.A, msg = $("#wMsg");
   const ready = src.kind === "celeste" || src.kind === "other";
   $("#wTop").hidden = $("#wBottom").hidden = !ready; msg.hidden = ready;
   if(!ready){ msg.textContent = src.kind === "loading" ? T("wLoadingGame", src.game) : src.kind === "none" ? T("wNotFound", src.game) : T("wOffline"); return; }
   const d = src.d, cel = src.kind === "celeste", hero = d.hero;
+  renderPick(R, d, hero);
   const mineOk = R && !R.demo && A && (!cel || isCeleste(R));
   $("#wGame").textContent = d.title;
   $("#wAnyLabel").textContent = hero ? T("wAnyLabel", hero.name) : "";
@@ -696,7 +741,7 @@ $("#wRefresh").onclick = async () => {
   if(src.kind === "celeste"){
     try { await refreshCeleste(); b.textContent = T("wDone"); }
     catch(e){ b.textContent = T("wRefresh"); setTimeout(() => $("#wSrc").textContent = T("wFail") + " " + T("wSrc", fdate(new Date(WIKI.fetched))), 0); }
-  } else delete OTHER[norm(S.files[S.cur].R.game)];
+  } else { const R = S.files[S.cur].R; delete OTHER[otherKey(R)]; delete CANDS[norm(R.game)]; }
   renderWiki(); setTimeout(() => { b.disabled = false; b.textContent = T("wRefresh"); }, 3000);
 };
 

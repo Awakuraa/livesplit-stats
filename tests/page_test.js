@@ -64,6 +64,54 @@ function check(name, got, want) {
   await page.waitForTimeout(500);
   check("wiki offline message", (await text("#wMsg")).startsWith("This game's records load live"), true);
 
+  // wiki for another game, against a fake speedrun.com API
+  const runOf = t => ({ data: { runs: [{ run: { times: { primary_t: t }, date: "2026-01-01", videos: null, weblink: "https://example.com/run" } }],
+    players: { data: [{ rel: "guest", name: "Runner" }] } } });
+  const games = [{ id: "g1", names: { international: "Test Game" }, weblink: "https://www.speedrun.com/testgame", released: 2020 },
+                 { id: "g2", names: { international: "Test Game Deluxe" }, weblink: "https://www.speedrun.com/testgamedx", released: 2022 }];
+  const fake = {
+    "/games": { data: games },
+    "/games/g1/categories": { data: [{ id: "c1", name: "Any%", type: "per-game" }] },
+    "/games/g1/levels": { data: [] },
+    "/games/g1/variables": { data: [{ id: "v1", name: "Glitches", "is-subcategory": true, category: "c1", scope: { type: "full-game" },
+      values: { default: "a", values: { a: { label: "No Glitches" }, b: { label: "Glitched" } } } }] },
+    "/leaderboards/g1/category/c1?var-v1=a": runOf(55),
+    "/leaderboards/g1/category/c1?var-v1=b": runOf(50),
+    "/games/g2/categories": { data: [{ id: "c2", name: "Any%", type: "per-game" }] },
+    "/games/g2/levels": { data: [] },
+    "/games/g2/variables": { data: [] },
+    "/leaderboards/g2/category/c2": runOf(70),
+  };
+  const wiki = await browser.newPage({ locale: "en-US" });
+  wiki.on("pageerror", e => errors.push(e.message));
+  await wiki.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+  await wiki.route(/speedrun\.com\/api\/v1/, r => {
+    const u = new URL(r.request().url()), q = [...u.searchParams].filter(([k]) => k.startsWith("var-")).map(([k, v]) => `${k}=${v}`).join("&");
+    const key = u.pathname.replace("/api/v1", "") + (u.pathname.startsWith("/api/v1/leaderboards") && q ? "?" + q : "");
+    return fake[key] ? r.fulfill({ json: fake[key] }) : r.fulfill({ status: 404, json: {} });
+  });
+  await wiki.goto(PAGE + "#wiki");
+  const lss = fs.readFileSync(SAMPLE, "utf8");
+  const w = sel => wiki.$eval(sel, e => e.textContent.trim());
+  await wiki.setInputFiles("#file", { name: "default.lss", mimeType: "application/xml", buffer: Buffer.from(lss) });
+  await wiki.waitForTimeout(600);
+  check("wiki game", await w("#wGame"), "Test Game");
+  check("wiki default subcategory", [await w("#wAnyLabel"), await w("#wAny")], ["Any% (No Glitches) · world record", "55.000"]);
+  const withVars = lss.replace("<Offset>", '<Metadata><Variables><Variable name="Glitches">Glitched</Variable></Variables></Metadata><Offset>');
+  await wiki.evaluate(() => localStorage.clear());
+  await wiki.reload();
+  await wiki.setInputFiles("#file", { name: "vars.lss", mimeType: "application/xml", buffer: Buffer.from(withVars) });
+  await wiki.waitForTimeout(600);
+  check("wiki subcategory from .lss", [await w("#wAnyLabel"), await w("#wAny"), await w("#wVars")],
+    ["Any% (Glitched) · world record", "50.000", "Subcategory read from your .lss: Glitched."]);
+  check("wiki picker", await wiki.$$eval("#wPick option", o => o.map(x => x.textContent)), ["Test Game (2020)", "Test Game Deluxe (2022)"]);
+  await wiki.selectOption("#wPick", "g2");
+  await wiki.waitForTimeout(600);
+  check("wiki picked game", [await w("#wGame"), await w("#wAny")], ["Test Game Deluxe", "1:10.000"]);
+  await wiki.reload();
+  await wiki.waitForTimeout(800);
+  check("wiki pick remembered", await w("#wGame"), "Test Game Deluxe");
+
   // report.html written by livesplit_stats.py
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "lss-"));
   execFileSync(process.env.PYTHON || "python3", [path.join(ROOT, "livesplit_stats.py"), SAMPLE, "--no-open", "--lang", "en", "--out", out]);
