@@ -77,6 +77,21 @@ class Analysis(unittest.TestCase):
         self.assertAlmostEqual(S["sob"], 53.5)
         self.assertAlmostEqual(segs[1]["gold"], 17.5)
 
+    def test_run_timed_only_in_real_time_is_not_a_game_time_reset(self):
+        # attempt 5 (62 s) has no final Game Time, like a run done before load removal was set up
+        with open(SAMPLE, encoding="utf-8") as f:
+            xml = f.read().replace("<RealTime>00:01:02.0000000</RealTime><GameTime>00:01:00.5000000</GameTime>",
+                                   "<RealTime>00:01:02.0000000</RealTime>")
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "realonly.lss")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(xml)
+            game, category, attempts, segments = ls.load_lss(path, "game")
+        runs, ranked, S, segs = ls.analyse(attempts, segments, 10)
+        self.assertEqual([s["resets"] for s in segs], [1, 1, 1])
+        self.assertEqual((S["completed"], S["finished"]), (2, 3))  # 2 with a game time, 3 finished
+        self.assertAlmostEqual(S["rate"], 50)
+
 
 class Outputs(unittest.TestCase):
     def test_csv_and_report(self):

@@ -55,6 +55,11 @@ MSG = {
         "unsplit": "  ↶ fin de run annulée (unsplit)",
         "attached": "  run déjà en cours, suivie à partir de {s}",
         "connected": "  LiveSplit connecté",
+        "busy": "  … LiveSplit ne répond pas (une fenêtre est peut-être ouverte dans LiveSplit). J'attends.",
+        "store_err": "  ! impossible d'enregistrer {p} ({e}). Les runs restent en mémoire, mais seront perdues à la fermeture.",
+        "store_ok": "  runs à nouveau enregistrées dans {p}",
+        "foreign": "  ! LiveSplit court d'autres splits (« {s} » au lieu de « {e} ») : cette run n'est pas comptée. Ouvre le bon fichier avec --choisir.",
+        "foreign_n": "  ! LiveSplit court d'autres splits (pas le même nombre de segments que ton fichier) : cette run n'est pas comptée. Ouvre le bon fichier avec --choisir.",
         "no_ls": "  … LiveSplit introuvable sur {addr}. Lance son serveur TCP (clic droit -> Control -> Start TCP Server). Je réessaie toutes les 2 s.",
         "dlg_title": "Choisis ton fichier de splits LiveSplit",
         "dlg_lss": "Splits LiveSplit", "dlg_all": "Tous les fichiers",
@@ -92,6 +97,11 @@ MSG = {
         "unsplit": "  ↶ run end undone (unsplit)",
         "attached": "  run already in progress, followed from {s}",
         "connected": "  LiveSplit connected",
+        "busy": "  … LiveSplit isn't responding (a window may be open in LiveSplit). Waiting.",
+        "store_err": "  ! can't save {p} ({e}). Runs stay in memory, but will be lost when you close this window.",
+        "store_ok": "  runs saved again in {p}",
+        "foreign": "  ! LiveSplit is running other splits (\"{s}\" instead of \"{e}\"): this run isn't counted. Open the right file with --choose.",
+        "foreign_n": "  ! LiveSplit is running other splits (not the same number of segments as your file): this run isn't counted. Open the right file with --choose.",
         "no_ls": "  … LiveSplit not found at {addr}. Start its TCP server (right-click -> Control -> Start TCP Server). Retrying every 2 s.",
         "dlg_title": "Choose your LiveSplit splits file",
         "dlg_lss": "LiveSplit splits", "dlg_all": "All files",
@@ -283,7 +293,7 @@ class LiveSplit:
         while b"\n" not in self.buf:
             chunk = self.sock.recv(4096)
             if not chunk:
-                raise ConnectionError("LiveSplit a fermé la connexion")
+                raise ConnectionError("LiveSplit closed the connection")
             self.buf += chunk
         line, self.buf = self.buf.split(b"\n", 1)
         return line.decode("utf-8", "replace").strip()
@@ -303,6 +313,10 @@ class Tracker(threading.Thread):
         self.prev_phase = None
         self.skip_until_reset = False
         self.has_rg = None  # are getcurrentrealtime / getcurrentgametime available?
+        self.has_names = None  # is getcurrentsplitname available?
+        self.store_error = None
+        self.foreign = None  # split name LiveSplit reported when it runs other splits than the .lss
+        self.stopped = False
         self.last_method = None
         self.next_uid = 1
         if os.path.isfile(store):
@@ -360,10 +374,21 @@ class Tracker(threading.Thread):
         return n
 
     def save(self):
+        """Writes the live records; on failure keeps them in memory and says so once."""
         tmp = self.store + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(self.records, f, ensure_ascii=False, indent=1)
-        os.replace(tmp, self.store)
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.records, f, ensure_ascii=False, indent=1)
+            os.replace(tmp, self.store)
+        except OSError as e:
+            if not self.store_error:
+                print(_("store_err", p=self.store, e=e.strerror or e))
+            self.store_error = self.store
+            return False
+        if self.store_error:
+            print(_("store_ok", p=self.store))
+            self.store_error = None
+        return True
 
     # ---------- recording ----------
     def add_record(self, final, died):
@@ -372,7 +397,8 @@ class Tracker(threading.Thread):
         segs = list(c["segs"][:n])
         if died is not None:
             segs = segs[:died]
-        rec = {"uid": self.next_uid, "started": c["started"], "method": c["method"] or self.last_method or self.fallback,
+        rec = {"uid": self.next_uid, "started": c["started"], "ended": utc_iso(datetime.now(timezone.utc)),
+               "method": c["method"] or self.last_method or self.fallback,
                "final": final, "segs": segs, "died": died, "partial": c["known_from"] > 0}
         self.next_uid += 1
         with self.lock:
@@ -393,21 +419,33 @@ class Tracker(threading.Thread):
             self.version += 1
         print(_("unsplit"))
 
-    def optional(self, c):
-        if self.has_rg is False:
+    def optional(self, c, flag="has_rg"):
+        """Sends a command older LiveSplit versions may not know; remembers when it isn't supported."""
+        if getattr(self, flag) is False:
             return None
         try:
             v = self.ls.cmd(c)
-            self.has_rg = True
-            return parse_time(v)
         except socket.timeout:
-            self.has_rg = False
+            setattr(self, flag, False)
             self.ls.connect()
             return None
+        except (OSError, ConnectionError):
+            setattr(self, flag, False)  # some servers drop the connection on unknown commands
+            raise
+        setattr(self, flag, True)
+        return v
+
+    def check_splits(self, idx):
+        """True unless LiveSplit's current split has another name than the .lss segment at idx."""
+        name = self.optional("getcurrentsplitname", "has_names")
+        if name is None or not name.strip() or name.strip() == self.names[idx].strip():
+            return True
+        self.foreign = {"kind": "name", "got": name.strip(), "want": self.names[idx].strip()}
+        return False
 
     def detect_method(self, now_t):
-        r = self.optional("getcurrentrealtime")
-        g = self.optional("getcurrentgametime")
+        r = parse_time(self.optional("getcurrentrealtime"))
+        g = parse_time(self.optional("getcurrentgametime"))
         if r is None or now_t is None or r < 1:
             return None
         if g is None or g <= 0:
@@ -417,10 +455,16 @@ class Tracker(threading.Thread):
         return "game" if abs(now_t - g) < abs(now_t - r) else "real"
 
     def new_run(self, idx, now_t, attached):
+        """Starts following a run. Picked up after its first split (we connected late, or
+        missed a fast reset + start), the earlier segments are unknown but the current one
+        is measured from LiveSplit's last split time."""
         n = len(self.names)
         start = datetime.now(timezone.utc) - timedelta(seconds=max(0.0, now_t or 0.0))
         self.cur = {"started": utc_iso(start), "idx": max(0, idx), "segs": [None] * n, "cums": [None] * n,
-                    "known_from": max(0, idx) if attached else 0, "recorded": None, "last_t": now_t, "method": None}
+                    "known_from": max(0, idx), "recorded": None, "last_t": now_t, "method": None,
+                    "checked": None, "foreign": False}
+        if 0 < idx <= n:
+            self.cur["cums"][idx - 1] = parse_time(self.ls.cmd("getlastsplittime"))
         if attached and idx > 0:
             print(_("attached", s=self.names[min(idx, n - 1)]))
 
@@ -430,8 +474,9 @@ class Tracker(threading.Thread):
             last = parse_time(self.ls.cmd("getlastsplittime"))
             for k in range(c["idx"], min(idx, n)):
                 cum = last if k == idx - 1 else None
+                # start of segment k: the run's start, or the last known split since we started following
                 prev = 0.0 if c["known_from"] == 0 else None
-                for j in range(k - 1, c["known_from"] - 1, -1):
+                for j in range(k - 1, max(c["known_from"] - 1, 0) - 1, -1):
                     if c["cums"][j] is not None:
                         prev = c["cums"][j]
                         break
@@ -455,7 +500,7 @@ class Tracker(threading.Thread):
         # reset + new start between two polls
         c = self.cur
         if c and running and c["last_t"] is not None and now_t is not None and now_t < c["last_t"] - 1 and idx <= c["idx"]:
-            if c["recorded"] is None:
+            if c["recorded"] is None and not c["foreign"]:
                 self.add_record(None, min(max(c["idx"], 0), n - 1))
             self.cur = None
             self.new_run(idx, now_t, attached=False)
@@ -472,18 +517,32 @@ class Tracker(threading.Thread):
         if c:
             if idx != c["idx"] and idx >= 0:
                 self.on_index(idx)
+            # is LiveSplit running the splits of this .lss?
+            if not c["foreign"] and n:
+                if (running and idx >= n) or (phase == "Ended" and idx != n):
+                    self.foreign = {"kind": "count", "got": None, "want": n}
+                    c["foreign"] = True
+                elif running and 0 <= idx < n and c["checked"] != idx:
+                    c["checked"] = idx
+                    c["foreign"] = not self.check_splits(idx)
+                    if not c["foreign"]:
+                        self.foreign = None
+                if c["foreign"]:
+                    f = self.foreign
+                    print(_("foreign", s=f["got"], e=f["want"]) if f["kind"] == "name" else _("foreign_n"))
             if running and c["method"] is None:
                 c["method"] = self.detect_method(now_t)
                 if c["method"]:
                     self.last_method = c["method"]
             if phase == "Ended" and c["recorded"] is None:
                 final = c["cums"][n - 1] if n and c["cums"][n - 1] is not None else now_t
-                c["recorded"] = self.add_record(final, None)
+                c["recorded"] = -1 if c["foreign"] else self.add_record(final, None)
             elif running and c["recorded"] is not None:
-                self.remove_record(c["recorded"])
+                if c["recorded"] != -1:
+                    self.remove_record(c["recorded"])
                 c["recorded"] = None
             elif phase == "NotRunning":
-                if c["recorded"] is None:
+                if c["recorded"] is None and not c["foreign"]:
                     self.add_record(None, min(max(c["idx"], 0), n - 1))
                 self.cur = None
             if self.cur:
@@ -500,12 +559,12 @@ class Tracker(threading.Thread):
                 last_split = 0.0
             self.status = {"connected": True, "phase": phase, "split": split, "idx": idx, "time": now_t,
                            "last_split": last_split, "method": (c or {}).get("method") or self.last_method,
-                           "update": self.update}
+                           "update": self.update, "store_error": self.store_error, "foreign": self.foreign}
 
     def run(self):
-        warned = False
+        warned = None  # the last connection problem shown: "busy" or "no_ls"
         last_reload = 0
-        while True:
+        while not self.stopped:
             if time.time() - last_reload > 1:
                 self.reload_lss()
                 last_reload = time.time()
@@ -513,16 +572,19 @@ class Tracker(threading.Thread):
                 self.tick()
                 if warned:
                     print(_("connected"))
-                    warned = False
+                    warned = None
                 time.sleep(0.2)
-            except (OSError, ConnectionError):
+            except (OSError, ConnectionError) as e:
+                # a timeout means LiveSplit is there but stuck (often a dialog); anything else, it isn't there
+                problem = "busy" if isinstance(e, socket.timeout) and self.status.get("connected") else "no_ls"
                 self.ls.close()
                 self.prev_phase = None
                 with self.lock:
-                    self.status = {"connected": False, "phase": None, "update": self.update}
-                if not warned:
-                    print(_("no_ls", addr=f"{self.ls.host}:{self.ls.port}"))
-                    warned = True
+                    self.status = {"connected": False, "busy": problem == "busy", "phase": None, "update": self.update,
+                                   "store_error": self.store_error, "foreign": self.foreign}
+                if warned != problem:
+                    print(_(problem, addr=f"{self.ls.host}:{self.ls.port}"))
+                    warned = problem
                 time.sleep(2)
 
 
@@ -534,7 +596,7 @@ def fmt(s):
     return (f"{int(h)}:{int(m):02d}:{x:05.2f}" if h else f"{int(m)}:{x:05.2f}" if m else f"{x:.2f}")
 
 
-def make_handler(tr, name):
+def make_handler(tr, name, port):
     with open(PAGE, encoding="utf-8") as f:
         body = f.read()
     flag = f"<script>window.LS_LIVE = true; window.LS_LANG = {json.dumps(LANG)};</script>"
@@ -556,6 +618,9 @@ def make_handler(tr, name):
             self.wfile.write(data)
 
         def do_GET(self):
+            host = (self.headers.get("Host") or "").lower()
+            if host not in (f"localhost:{port}", f"127.0.0.1:{port}", f"[::1]:{port}"):
+                return self.send(403, b"forbidden", "text/plain")
             path = self.path.split("?")[0]
             if path in ("/", "/index.html"):
                 return self.send(200, html, "text/html; charset=utf-8")
@@ -669,7 +734,7 @@ def main():
     try:
         host, _sep, port = a.livesplit.rpartition(":")
         tr = Tracker(lss, os.path.splitext(lss)[0] + ".live.json", LiveSplit(host or "localhost", int(port)), a.method)
-        srv = Server(("127.0.0.1", a.port), make_handler(tr, os.path.basename(lss)))
+        srv = Server(("127.0.0.1", a.port), make_handler(tr, os.path.basename(lss), a.port))
     except OSError:
         # already running (port in use): just reopen the page
         print(_("running", url=url))

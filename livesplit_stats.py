@@ -145,6 +145,7 @@ def time_of(elem, tag):
 
 def load_lss(path, method):
     tag = "GameTime" if method == "game" else "RealTime"
+    other = "RealTime" if method == "game" else "GameTime"
     root = ET.parse(path).getroot()
     game = (root.findtext("GameName") or "").strip() or _("unknown_game")
     category = (root.findtext("CategoryName") or "").strip() or _("unknown_cat")
@@ -158,7 +159,8 @@ def load_lss(path, method):
                 aid = int(a.get("id"))
             except (TypeError, ValueError):
                 continue
-            attempts[aid] = {"id": aid, "started": parse_date(a.get("started")), "final": time_of(a, tag)}
+            attempts[aid] = {"id": aid, "started": parse_date(a.get("started")), "final": time_of(a, tag),
+                             "other": time_of(a, other)}
 
     segments = []
     segs_el = root.find("Segments")
@@ -184,7 +186,7 @@ def load_lss(path, method):
     for seg in segments:
         for tid in seg["history"]:
             if tid > 0 and tid not in attempts:
-                attempts[tid] = {"id": tid, "started": None, "final": None}
+                attempts[tid] = {"id": tid, "started": None, "final": None, "other": None}
     return game, category, attempts, segments
 
 
@@ -207,11 +209,14 @@ def analyse(attempts, segments, window):
         a = attempts[aid]
         reached = [i for i, s in enumerate(segments) if aid in s["history"]]
         completed = a["final"] is not None and a["final"] > 0
-        died_at = None if completed else min(n_seg - 1, (max(reached) + 1) if reached else 0)  # segment of the reset
+        # finished, but only timed in the other method (e.g. before load removal was set up): not a reset
+        elsewhere = not completed and a.get("other") is not None and a["other"] > 0
+        died_at = None if completed or elsewhere else min(n_seg - 1, (max(reached) + 1) if reached else 0)  # segment of the reset
         runs.append({
             "id": aid,
             "date": a["started"].isoformat(sep=" ") if a["started"] else "",
             "completed": completed,
+            "finished": completed or elsewhere,
             "final": a["final"] if completed else None,
             "died_at": died_at,
             "segments": [segments[i]["history"].get(aid) for i in range(n_seg)] if completed else None,
@@ -223,16 +228,17 @@ def analyse(attempts, segments, window):
     for rank, r in enumerate(ranked, 1):
         r["rank"] = rank
 
+    finished = sum(1 for r in runs if r["finished"])
     summary = {
         "attempts": len(runs),
         "completed": len(done),
-        "rate": (len(done) / len(runs) * 100) if runs else 0,
+        "finished": finished,
+        "rate": (finished / len(runs) * 100) if runs else 0,
         "pb": min(finals) if finals else None,
         "worst": max(finals) if finals else None,
         "mean": statistics.mean(finals) if finals else None,
         "median": statistics.median(finals) if finals else None,
         "stdev": statistics.stdev(finals) if len(finals) > 1 else None,
-        "sob": sum(s["gold"] for s in segments) if all(s["gold"] is not None for s in segments) else None,
         "last_mean": statistics.mean(finals[-window:]) if finals else None,
         "window": window,
     }
@@ -241,7 +247,7 @@ def analyse(attempts, segments, window):
     prev_pb = 0.0
     for i, s in enumerate(segments):
         vals = [v for v in s["history"].values() if v is not None and v > 0]
-        reached = sum(1 for r in runs if r["completed"] or (r["died_at"] is not None and r["died_at"] >= i))
+        reached = sum(1 for r in runs if r["finished"] or (r["died_at"] is not None and r["died_at"] >= i))
         resets = sum(1 for r in runs if r["died_at"] == i)
         gold = s["gold"] if s["gold"] is not None else (min(vals) if vals else None)
         pb_seg = None
@@ -257,6 +263,9 @@ def analyse(attempts, segments, window):
             "pb_vs_gold": (pb_seg - gold) if (pb_seg is not None and gold is not None) else None,
             "reached": reached, "resets": resets, "reset_rate": (resets / reached * 100) if reached else 0,
         })
+    # sum of best from the same golds as the segment table (best recorded time when the file has no gold)
+    golds = [s["gold"] for s in seg_stats]
+    summary["sob"] = sum(golds) if golds and all(g is not None for g in golds) else None
     return runs, ranked, summary, seg_stats
 
 
@@ -269,7 +278,7 @@ def print_summary(game, category, method, S, ranked, seg_stats, top):
     print(f"  {game} — {category}   ({'Game Time' if method == 'game' else 'Real Time'})")
     print("  " + "─" * 60)
     row(_("attempts"), S["attempts"])
-    row(_("finished"), f"{S['completed']}  ({S['rate']:.1f} %)")
+    row(_("finished"), f"{S['finished']}  ({S['rate']:.1f} %)")
     if S["completed"]:
         row("PB", fmt(S["pb"]))
         row("sum of best", fmt(S["sob"]))
@@ -298,7 +307,7 @@ def write_csv(out_dir, runs, seg_stats, segments):
         for r in runs:
             died = segments[r["died_at"]]["name"] if r["died_at"] is not None else ""
             segs = [("" if v is None else f"{v:.3f}") for v in (r["segments"] or [])]
-            w.writerow([r["id"], r["date"], _("yes") if r["completed"] else _("no"),
+            w.writerow([r["id"], r["date"], _("yes") if r["finished"] else _("no"),
                         "" if r["final"] is None else f"{r['final']:.3f}", fmt(r["final"]) if r["final"] else "",
                         r.get("rank", ""), died] + segs)
     keys = ["index", "name", "count", "gold", "pb_seg", "mean", "median", "worst", "stdev",

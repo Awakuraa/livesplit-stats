@@ -1,6 +1,7 @@
 name: Tests
 
-# Runs the Python tests and the browser test on every push and pull request.
+# Runs the Python tests, the browser test and the end-to-end live test on every push
+# and pull request, plus the Python tests on the oldest supported Python (3.8).
 on:
   push:
   pull_request:
@@ -35,3 +36,17 @@ jobs:
         env:
           PYTHON: python
         run: node tests/page_test.js
+
+      - name: End-to-end live test
+        env:
+          PYTHON: python
+        run: node tests/live_e2e_test.js
+
+  python38:
+    runs-on: ubuntu-latest
+    container: python:3.8-slim
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python tests on Python 3.8
+        run: python -m unittest discover -s tests -v

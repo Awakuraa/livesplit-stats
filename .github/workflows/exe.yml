@@ -64,10 +64,19 @@ jobs:
           if ($data -notmatch 'Test CI') { throw 'the test .lss is not read' }
           Write-Host 'StatsLiveSplit.exe works'
 
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash dist/StatsLiveSplit.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  StatsLiveSplit.exe" | Set-Content dist/StatsLiveSplit.exe.sha256 -Encoding ascii
+          Write-Host "SHA-256: $h"
+
       - uses: actions/upload-artifact@v4
         with:
           name: StatsLiveSplit
-          path: dist/StatsLiveSplit.exe
+          path: |
+            dist/StatsLiveSplit.exe
+            dist/StatsLiveSplit.exe.sha256
 
       - name: Publish the release
         if: github.ref == 'refs/heads/main'
@@ -81,4 +90,7 @@ jobs:
             Write-Host "$v already exists: change VERSION to publish a new release."
             exit 0
           }
-          gh release create $v dist/StatsLiveSplit.exe --target $env:GITHUB_SHA --title "Stats LiveSplit $v" --notes-file .github/release-notes.md
+          $h = (Get-Content dist/StatsLiveSplit.exe.sha256 -Raw).Split(' ')[0]
+          $notes = (Get-Content .github/release-notes.md -Raw) + "`n---`n`nSHA-256 (StatsLiveSplit.exe): " + $h + "`n"
+          Set-Content notes.md $notes -Encoding utf8
+          gh release create $v dist/StatsLiveSplit.exe dist/StatsLiveSplit.exe.sha256 --target $env:GITHUB_SHA --title "Stats LiveSplit $v" --notes-file notes.md

@@ -16,6 +16,16 @@ function check(name, got, want) {
   console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : `\n     got  ${JSON.stringify(got)}\n     want ${JSON.stringify(want)}`}`);
 }
 
+// a small .lss: names of the segments, and each attempt's segment times (finished when all are there)
+function makeLss({ game, category, names, runs }){
+  const t = v => { const h = Math.floor(v / 3600), m = Math.floor(v % 3600 / 60), x = v % 60; return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${x.toFixed(7).padStart(10, "0")}`; };
+  const att = runs.map((r, i) => { const d = `01/${String(10 + i).padStart(2, "0")}/2026 18:00:00`, done = r.length === names.length;
+    return `<Attempt id="${i + 1}" started="${d}" isStartedSynced="True" ended="${d}" isEndedSynced="True">${done ? `<RealTime>${t(r.reduce((a, b) => a + b, 0))}</RealTime>` : ""}</Attempt>`; }).join("");
+  const segs = names.map((n, k) => `<Segment><Name>${n}</Name><SplitTimes /><BestSegmentTime><RealTime>${t(Math.min(...runs.filter(r => r.length > k).map(r => r[k])))}</RealTime></BestSegmentTime><SegmentHistory>` +
+    runs.map((r, i) => r.length > k ? `<Time id="${i + 1}"><RealTime>${t(r[k])}</RealTime></Time>` : "").join("") + "</SegmentHistory></Segment>").join("");
+  return `<?xml version="1.0" encoding="UTF-8"?><Run version="1.7.0"><GameName>${game}</GameName><CategoryName>${category}</CategoryName><AttemptHistory>${att}</AttemptHistory><Segments>${segs}</Segments></Run>`;
+}
+
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "en-US" });
@@ -38,11 +48,28 @@ function check(name, got, want) {
   check("finished", r["Finished runs"], "3 · 50.0 %");
   check("resets", await page.$$eval("#resets .v", vs => vs.map(v => v.firstChild.textContent.trim())), ["1", "1", "1"]);
   check("sessions", await page.$$eval("#sessions tbody tr", t => t.length), 2);
+  check("session lengths include the last run", await page.$$eval("#sessions tbody tr td:nth-child(2)", t => t.map(x => x.textContent)), ["9 min", "11 min"]);
+  // rows work with the keyboard
+  await page.focus("#rank tbody tr:nth-child(2)");
+  await page.keyboard.press("Enter");
+  check("keyboard picks a run", [await text("#runH"), await page.evaluate(() => document.activeElement.dataset.id)], ["1:00.00 run, +2.00 vs PB", "1"]);
+  await page.focus("#splits tbody tr:nth-child(1)");
+  await page.keyboard.press(" ");
+  check("keyboard picks a segment", (await text("#segH")).startsWith("Level 1"), true);
   check("last session", await text("#sesH"), "Last session: 3 attempts, best run 1:02.00");
 
   await page.click("#method button[data-v=game]");
   check("game time PB", await text("#tPb"), "56.50");
   await page.click("#method button[data-v=real]");
+
+  // a run finished but timed only in Real Time is no Game Time reset
+  const realOnly = fs.readFileSync(SAMPLE, "utf8").replace("<RealTime>00:01:02.0000000</RealTime><GameTime>00:01:00.5000000</GameTime>", "<RealTime>00:01:02.0000000</RealTime>");
+  await page.setInputFiles("#file", { name: "realonly.lss", mimeType: "application/xml", buffer: Buffer.from(realOnly) });
+  await page.click("#method button[data-v=game]");
+  check("game time resets", await page.$$eval("#resets .v", vs => vs.map(v => v.firstChild.textContent.trim())), ["1", "1", "1"]);
+  check("game time finished", (await rows())["Finished runs"], "3 · 50.0 %");
+  await page.click("#method button[data-v=real]");
+  await page.selectOption("#fileSel", "0");
 
   await page.click("#lang button[data-v=fr]");
   check("french", await text("#tAtt"), "6 tentatives");
@@ -60,6 +87,18 @@ function check(name, got, want) {
   await page.click("#restoreBtn");
   check("restored", await text("#tAtt"), "6 attempts");
 
+  // hide one run: the 58 s PB, which also holds the Level 1 and Level 3 golds
+  check("selected run", await text("#runH"), "58.00 run, your best");
+  await page.click("#hideRun");
+  check("hidden: attempts and PB", [await text("#tAtt"), await text("#tPb")], ["5 attempts", "1:00.00"]);
+  check("hidden: golds recomputed", (await rows())["Sum of best"], "58.00");  // 10 + 18 + 30
+  check("hidden note", (await text("#hiddenNote")).startsWith("1 hidden run"), true);
+  await page.reload();
+  await page.waitForTimeout(300);
+  check("hiding is remembered", await text("#tAtt"), "5 attempts");
+  await page.click("#unhideBtn");
+  check("shown again", [await text("#tAtt"), await text("#tPb")], ["6 attempts", "58.00"]);
+
   // compare with a friend: same file, 3 s faster on two finished runs and a better Level 2 gold
   const friendLss = fs.readFileSync(SAMPLE, "utf8").replace("00:01:00.0000000", "00:00:57.0000000")
     .replace("00:00:58.0000000", "00:00:55.0000000").replace("<BestSegmentTime><RealTime>00:00:18.0000000", "<BestSegmentTime><RealTime>00:00:15.0000000");
@@ -70,15 +109,40 @@ function check(name, got, want) {
   check("compare headline", await text("#cHead"), "Alex has the best PB, 3.00 s ahead of you");
   check("compare players", await page.$$eval("#cPlayers tbody tr td:nth-child(2)", t => t.map(x => x.textContent)), ["58.00", "55.00"]);
   check("compare golds", await text("#cSegH"), "Alex holds the most best golds: 1 of 3");
+  // export: a compressed text for chat, a JSON file to download, no "You" as a default name
   await page.click("#cExport");
-  const card = JSON.parse(await page.$eval("#kText", t => t.value));
-  check("card", [card.app, card.game, card.category, card.times.real.pb, card.times.game.pb], ["stats-livesplit", "Test Game", "Any%", 58, 56.5]);
+  await page.waitForTimeout(300);
+  check("export asks for a name", await page.evaluate(() => [!document.querySelector("#kNameRow").hidden, document.activeElement.id]), [true, "kName"]);
+  const packed = await page.$eval("#kText", t => t.value);
+  check("card is compressed", packed.startsWith("SLS1."), true);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#kDl")]);
+  const card = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+  check("card", [card.app, card.name, card.game, card.category, card.times.real.pb, card.times.game.pb, card.times.real.prog.length],
+    ["stats-livesplit", "", "Test Game", "Any%", 58, 56.5, 2]);  // PB progression only: 60 then 58
   await page.click("#kClose");
+  // a card without a name gets a neutral one
+  await page.click("#cPaste");
+  await page.fill("#kText", packed);
+  await page.click("#kGo");
+  await page.waitForTimeout(200);
+  check("unnamed card", (await page.$$eval("#cPlayers input", i => i.map(x => x.value)))[2], "Friend");
+  await page.click("#cPlayers tr:last-child [data-rm]");
+  // a plain JSON card is accepted too
   await page.click("#cPaste");
   await page.fill("#kText", JSON.stringify({...card, name: "Sam", times: {...card.times, real: {...card.times.real, pb: 54}}}));
   await page.click("#kGo");
   await page.waitForTimeout(200);
   check("pasted card", await text("#cHead"), "Sam has the best PB, 1.00 s ahead of Alex");
+  // a crafted card can't run code or break the page
+  const evil = {...card, name: '<img src=x onerror="window.PWNED=1">', times: {real: {...card.times.real, pb: "<b>1</b>",
+    segs: card.times.real.segs.map(x => ({...x, n: '<img src=x onerror="window.PWNED=1">', r: '<img src=x onerror="window.PWNED=1">'}))}}};
+  await page.click("#cPaste");
+  await page.fill("#kText", JSON.stringify(evil));
+  await page.click("#kGo");
+  for(const mode of ["gold", "mean", "resets"]){ await page.click(`#cSegMode button[data-v=${mode}]`); await page.waitForTimeout(100); }
+  check("crafted card runs no code", await page.evaluate(() => window.PWNED === undefined && !document.querySelector("#cmpView img")), true);
+  await page.click("#cSegMode button[data-v=gold]");
+  await page.click("#cPlayers tr:last-child [data-rm]");
   await page.fill("#cPlayers input[data-id=me]", "Wakura");
   await page.press("#cPlayers input[data-id=me]", "Tab");
   check("renamed", await page.$$eval("#cPlayers input", i => i.map(x => x.value)), ["Wakura", "Alex", "Sam"]);
@@ -136,6 +200,56 @@ function check(name, got, want) {
   await wiki.reload();
   await wiki.waitForTimeout(800);
   check("wiki pick remembered", await w("#wGame"), "Test Game Deluxe");
+
+  // Celeste with subsplits, running All Red Berries: chapters are whole sections, the record follows the category
+  const cel = await browser.newPage({ locale: "en-US" });
+  cel.on("pageerror", e => errors.push(e.message));
+  await cel.route(/fonts\.(googleapis|gstatic)\.com|speedrun\.com/, r => r.abort());
+  await cel.goto(PAGE + "#wiki");
+  await cel.setInputFiles("#file", { name: "celeste.lss", mimeType: "application/xml", buffer: Buffer.from(makeLss({
+    game: "Celeste", category: "All Red Berries", names: ["-Start", "-Crossing", "{Forsaken City}Chasm", "-Awake", "{Old Site}Mirror"],
+    runs: [[10, 20, 30, 40, 50], [9, 22, 28, 41, 48], [8, 25]] })) });
+  await cel.waitForTimeout(300);
+  check("celeste record follows the category", await cel.$eval("#wAnyLabel", e => e.textContent), "All Red Berries · world record");
+  check("celeste PB compared", (await cel.$eval("#wAnyRows", e => e.textContent)).startsWith("Your PB2:28.00"), true);
+  const gold = name => cel.$$eval("#wLevels tbody tr", (rs, n) => rs.find(r => r.cells[0].textContent === n)?.cells[5].textContent, name);
+  check("subsplits: best whole chapter", [await gold("Forsaken City"), await gold("Old Site")], ["59.00", "1:29.00"]);  // not 8+20+28
+  await cel.close();
+
+  // files are kept in IndexedDB: a file over 5 MB survives a reload, and older localStorage saves move over
+  const big = await browser.newPage({ locale: "en-US" });
+  big.on("pageerror", e => errors.push(e.message));
+  await big.route(/fonts\.(googleapis|gstatic)\.com|speedrun\.com/, r => r.abort());
+  await big.goto(PAGE);
+  const many = Array.from({ length: 16000 }, (_, i) => i % 4 ? [10 + i % 7, 20, 30] : [11]);
+  const bigLss = makeLss({ game: "Big Game", category: "Any%", names: ["A", "B", "C"], runs: many });
+  await big.setInputFiles("#file", { name: "big.lss", mimeType: "application/xml", buffer: Buffer.from(bigLss) });
+  await big.waitForFunction(() => new Promise(ok => { const r = indexedDB.open("lsstats", 1);
+    r.onupgradeneeded = () => r.transaction.abort();  // don't create the database before the page does
+    r.onsuccess = () => { const q = r.result.transaction("kv").objectStore("kv").get("files"); q.onsuccess = () => ok(!!(q.result && q.result.length)); q.onerror = () => ok(false); };
+    r.onerror = () => ok(false); }), null, { timeout: 15000 });
+  await big.reload();
+  await big.waitForTimeout(1500);
+  check(`big file (${(bigLss.length / 1e6).toFixed(1)} MB) kept`, await big.$eval("#tAtt", e => e.textContent), "16,000 attempts".replace(",", ""));
+  await big.evaluate(s => { localStorage.setItem("lsstats", JSON.stringify([{ name: "old.lss", text: s }])); return new Promise(ok => { const r = indexedDB.deleteDatabase("lsstats"); r.onsuccess = r.onerror = r.onblocked = ok; }); }, fs.readFileSync(SAMPLE, "utf8"));
+  await big.reload();
+  await big.waitForTimeout(800);
+  check("old save moved over", [await big.$eval("#tAtt", e => e.textContent), await big.evaluate(() => localStorage.getItem("lsstats"))], ["6 attempts", null]);
+  await big.close();
+
+  // speedrun.com dates stay the same calendar day in every time zone
+  const html = fs.readFileSync(path.join(ROOT, "livesplit-stats.html"), "utf8");
+  const anyDay = /"name":"Any%","wr":\{[^}]*"d":"(\d{4})-(\d{2})-(\d{2})"/.exec(html);
+  const wantDay = new Date(Date.UTC(+anyDay[1], +anyDay[2] - 1, +anyDay[3])).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  for(const timezoneId of ["America/Los_Angeles", "Pacific/Auckland"]){
+    const ctx = await browser.newContext({ locale: "en-US", timezoneId });
+    const tz = await ctx.newPage();
+    await tz.route(/fonts\.(googleapis|gstatic)\.com|speedrun\.com/, r => r.abort());
+    await tz.goto(PAGE + "#wiki");
+    await tz.waitForTimeout(300);
+    check(`WR date in ${timezoneId}`, await tz.$eval("#wAnyDate", e => e.textContent), wantDay);
+    await ctx.close();
+  }
 
   // report.html written by livesplit_stats.py
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "lss-"));

@@ -1,4 +1,8 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stats LiveSplit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -89,6 +93,7 @@ td{padding:8px;text-align:right;border-bottom:1px solid var(--line);white-space:
 th:first-child,td:first-child{text-align:left;font-family:Inter,sans-serif}
 td:first-child{white-space:normal;font-weight:500}
 tbody tr{cursor:pointer}
+tbody tr[tabindex]:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 tbody tr:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 tbody tr.sel{background:color-mix(in srgb,var(--blue) 12%,transparent)}
 .lb{display:flex;align-items:center;gap:8px;justify-content:flex-end}
@@ -140,6 +145,8 @@ a{color:var(--blue)}
 label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .box textarea{width:100%;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);margin-bottom:16px;resize:vertical;overflow-wrap:anywhere}
 .box.wide{max-width:560px}
+#kNameRow{display:grid;gap:4px;margin-bottom:12px}
+.box #kName{font:600 16px Inter,sans-serif;letter-spacing:normal;margin:0;padding:9px 12px}
 .gap{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .gap i{display:block;height:8px;border-radius:0 3px 3px 0;background:var(--red)}
 .tips{margin:12px 0 0;padding-left:20px;font-size:15px}
@@ -154,6 +161,8 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 @media(max-width:600px){.gap i{display:none}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.hm{display:none}.lb i{display:none}.fig{min-height:280px}}
 </style>
+</head>
+<body>
 
 <header><div class="wrap">
   <div class="hrow">
@@ -178,7 +187,9 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 <main class="wrap">
   <p class="note" id="note" hidden></p>
   <p class="note" id="resetNote" hidden></p>
+  <p class="note" id="hiddenNote" hidden></p>
   <p class="note" id="updNote" hidden></p>
+  <p class="note err" id="liveWarn" hidden></p>
   <div class="liverun" id="liveRun" hidden></div>
 
   <div id="statsView">
@@ -238,6 +249,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
       <h2 id="runH"></h2>
       <p class="sub" id="runS"></p>
       <div class="scroll"><table id="runT"></table></div>
+      <div class="src"><button class="link" id="hideRun" data-i="hideRun"></button></div>
     </section>
     <section class="card">
       <h2 data-i="rankH"></h2>
@@ -252,7 +264,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
     <h1 id="cHead"></h1>
     <p class="sub" id="cSub"></p>
     <div class="src">
-      <label class="btn primary" for="peerFile" data-i="cAdd"></label><input type="file" id="peerFile" accept=".lss,.json,.xml" multiple hidden>
+      <label class="btn primary" for="peerFile" data-i="cAdd"></label><input type="file" id="peerFile" accept=".lss,.json,.txt,.xml" multiple hidden>
       <button class="btn" id="cPaste" data-i="cPaste"></button>
       <button class="btn" id="cExport" data-i="cExport"></button>
     </div>
@@ -309,6 +321,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 <div class="toast" id="toast" hidden></div>
 <div class="modal" id="cardModal" hidden><div class="box wide" role="dialog" aria-modal="true" aria-labelledby="kH">
   <h2 id="kH"></h2><p id="kP"></p>
+  <div id="kNameRow"><label class="lbl" for="kName" data-i="kNameL"></label><input id="kName" maxlength="40" autocomplete="nickname"></div>
   <textarea id="kText" rows="7" spellcheck="false"></textarea>
   <div class="btns"><button class="btn" id="kClose"></button><button class="btn" id="kDl"></button><button class="btn primary" id="kGo"></button></div>
 </div></div>
@@ -323,6 +336,12 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 <script>
 {
 const $ = s => document.querySelector(s);
+// a table row that works like a button: mouse, Enter or Space
+function clickable(tr, fn){
+  tr.tabIndex = 0;
+  tr.onclick = fn;
+  tr.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); fn(); } };
+}
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 const median = a => pct(a, 50);
@@ -380,13 +399,18 @@ const I18N = {
     emptyNote: g => `<b>${g}</b> est bien lu, mais il ne contient encore aucune tentative : 0 essai, pas de PB, pas de gold.`,
     noGameNote: "Ce fichier n'a pas de Game Time : passe en <b>Real Time</b>.", readErr: list => `Impossible de lire ${list}`,
     connecting: "Connexion au programme…", liveEmpty: g => `<b>${g}</b> : aucune run pour l'instant. Lance une run dans LiveSplit, la page se met à jour toute seule à la fin ou au reset.`,
-    pStopped: "Programme arrêté", pOff: "LiveSplit non connecté", pRun: (s, t) => `En direct · ${s} · ${t}`, pPause: s => `En pause · ${s}`, pEnded: "Run finie · en attente du reset", pReady: "En direct · prêt",
+    pStopped: "Programme arrêté", pOff: "LiveSplit non connecté", pBusy: "LiveSplit ne répond pas (une fenêtre y est ouverte ?)",
+    lwForeign: (got, want) => `LiveSplit court d'autres splits (« ${got} » au lieu de « ${want} ») : ces runs ne sont pas comptées. Ouvre le bon fichier dans le programme (--choisir).`,
+    lwForeignN: "LiveSplit court d'autres splits (pas le même nombre de segments que ton fichier) : ces runs ne sont pas comptées. Ouvre le bon fichier dans le programme (--choisir).",
+    lwStore: p => `Impossible d'enregistrer les runs dans ${p} : elles restent dans le programme, mais seront perdues à sa fermeture.`, pRun: (s, t) => `En direct · ${s} · ${t}`, pPause: s => `En pause · ${s}`, pEnded: "Run finie · en attente du reset", pReady: "En direct · prêt",
     toastDone: (t, pb, d) => `Run finie en ${t}${pb ? " · nouveau PB" : ""}${d ? ` · ${d} sur ta moyenne` : ""}`, toastReset: s => `Reset pendant ${s}`,
+    keepFail: "Ce navigateur n'a pas pu garder tes fichiers (trop gros, ou stockage bloqué) : il faudra les rouvrir la prochaine fois.",
     errNotLss: "ce fichier n'est pas un .lss de LiveSplit", errNoSeg: "aucun segment dans ce fichier", unknownGame: "Jeu inconnu",
     vStats: "Mes stats", resetBtn: "Vider les stats", cancel: "Annuler",
     m1H: "Vider toutes les stats ?", m1P: g => `Les stats de <b>${g}</b> repartent de zéro : runs, PB, golds, moyennes et resets. Ton fichier .lss n'est pas modifié : tu pourras restaurer l'historique.`, m1Yes: "Continuer",
     m2H: "Dernière vérification", m2P: "Tape <b>RESET</b> pour confirmer.", m2Yes: "Tout vider",
     resetNote: d => `Stats vidées le ${d} : seules les runs faites depuis comptent.`, restore: "Restaurer tout l'historique",
+    hideRun: "Masquer cette run (fausse manip, split en trop…)", hiddenNote: n => `${n} ${pl(n, "run masquée", "runs masquées")} : ${pl(n, "elle ne compte", "elles ne comptent")} plus dans tes stats.`, unhide: "Tout réafficher",
     headReset: "Stats remises à zéro", subReset: d => `Lance une run : seules les runs faites depuis le ${d} comptent.`,
     wYourPb: "Ton PB", wGap: "Écart au WR", wWatch: "Vidéo du WR", 
     wHead: "Les records du monde de Celeste, chapitre par chapitre", wHeadGap: (l, d) => `C'est sur ${l} que tu as le plus à gagner : ${d} entre ton gold et le WR`,
@@ -426,9 +450,10 @@ const I18N = {
     cmGold: "Golds", cmMean: "Moyennes", cmResets: "Resets",
     cSegH: (n, k, t) => `${n} a le plus de meilleurs golds : ${k} sur ${t}`, cSegHYou: (k, t) => `Tu as le plus de meilleurs golds : ${k} sur ${t}`, cSegH0: "Segment par segment",
     cProgH: "Vos PB au fil du temps", cProgSub: "Chaque ligne descend quand le joueur bat son PB.", cNoDates: "Pas de dates dans ces fichiers",
-    kExportH: "Ta carte de stats", kExportP: "Envoie ce texte à tes potes : ils le collent avec « Coller une carte ». Il contient tes temps et tes stats, pas ton fichier .lss.",
+    kExportH: "Ta carte de stats", kExportP: "Envoie ce texte à tes potes : ils le collent avec « Coller une carte ». Il contient tes stats et la progression de ton PB, pas ton fichier .lss.",
+    kNameL: "Ton nom, tel que tes potes le verront", kNamePh: "Ton pseudo",
     kCopy: "Copier", kCopied: "Copié", kDl: "Télécharger", kClose: "Fermer",
-    kPasteH: "Coller une carte", kPasteP: "Colle ici la carte de stats d'un pote.", kAdd: "Ajouter", kBad: "Ce texte n'est pas une carte Stats LiveSplit.",
+    kPasteH: "Coller une carte", kPasteP: "Colle ici la carte de stats d'un pote (le texte qui commence par SLS1.).", kAdd: "Ajouter", kBad: "Ce texte n'est pas une carte Stats LiveSplit.",
     demoGame: "Jeu d'exemple", demoSegs: ["Prologue", "Forêt", "Château", "Boss 1", "Égouts", "Tour", "Boss final"],
   },
   en: {
@@ -468,13 +493,18 @@ const I18N = {
     emptyNote: g => `<b>${g}</b> was read, but it has no attempts yet: no runs, no PB, no golds.`,
     noGameNote: "This file has no Game Time: switch to <b>Real Time</b>.", readErr: list => `Couldn't read ${list}`,
     connecting: "Connecting to the program…", liveEmpty: g => `<b>${g}</b>: no runs yet. Start a run in LiveSplit, this page updates itself when it ends or resets.`,
-    pStopped: "Program stopped", pOff: "LiveSplit not connected", pRun: (s, t) => `Live · ${s} · ${t}`, pPause: s => `Paused · ${s}`, pEnded: "Run finished · waiting for reset", pReady: "Live · ready",
+    pStopped: "Program stopped", pOff: "LiveSplit not connected", pBusy: "LiveSplit isn't responding (is a window open in it?)",
+    lwForeign: (got, want) => `LiveSplit is running other splits ("${got}" instead of "${want}"): those runs aren't counted. Open the right file in the program (--choose).`,
+    lwForeignN: "LiveSplit is running other splits (not the same number of segments as your file): those runs aren't counted. Open the right file in the program (--choose).",
+    lwStore: p => `Runs can't be saved in ${p}: they stay in the program, but will be lost when it closes.`, pRun: (s, t) => `Live · ${s} · ${t}`, pPause: s => `Paused · ${s}`, pEnded: "Run finished · waiting for reset", pReady: "Live · ready",
     toastDone: (t, pb, d) => `Run finished in ${t}${pb ? " · new PB" : ""}${d ? ` · ${d} vs your average` : ""}`, toastReset: s => `Reset in ${s}`,
+    keepFail: "This browser couldn't keep your files (too big, or storage blocked): you'll need to open them again next time.",
     errNotLss: "this is not a LiveSplit .lss file", errNoSeg: "no segments in this file", unknownGame: "Unknown game",
     vStats: "My stats", resetBtn: "Clear stats", cancel: "Cancel",
     m1H: "Clear all stats?", m1P: g => `Stats for <b>${g}</b> start from zero: runs, PB, golds, averages and resets. Your .lss file is not changed: you can restore the history.`, m1Yes: "Continue",
     m2H: "Last check", m2P: "Type <b>RESET</b> to confirm.", m2Yes: "Clear everything",
     resetNote: d => `Stats cleared on ${d}: only runs done since then count.`, restore: "Restore the full history",
+    hideRun: "Hide this run (misclick, extra split…)", hiddenNote: n => `${n} hidden ${pl(n, "run", "runs")}: no longer counted in your stats.`, unhide: "Show them again",
     headReset: "Stats reset", subReset: d => `Start a run: only runs done since ${d} count.`,
     wYourPb: "Your PB", wGap: "Gap to WR", wWatch: "WR video", 
     wHead: "Celeste world records, chapter by chapter", wHeadGap: (l, d) => `${l} is where you have the most to gain: ${d} between your gold and the WR`,
@@ -514,9 +544,10 @@ const I18N = {
     cmGold: "Golds", cmMean: "Averages", cmResets: "Resets",
     cSegH: (n, k, t) => `${n} holds the most best golds: ${k} of ${t}`, cSegHYou: (k, t) => `You hold the most best golds: ${k} of ${t}`, cSegH0: "Segment by segment",
     cProgH: "Your PBs over time", cProgSub: "Each line steps down when that player beats their PB.", cNoDates: "No dates in these files",
-    kExportH: "Your stats card", kExportP: "Send this text to your friends: they paste it with “Paste a card”. It holds your times and stats, not your .lss file.",
+    kExportH: "Your stats card", kExportP: "Send this text to your friends: they paste it with “Paste a card”. It holds your stats and how your PB improved, not your .lss file.",
+    kNameL: "Your name, as your friends will see it", kNamePh: "Your nickname",
     kCopy: "Copy", kCopied: "Copied", kDl: "Download", kClose: "Close",
-    kPasteH: "Paste a card", kPasteP: "Paste a friend's stats card here.", kAdd: "Add", kBad: "This isn't a Stats LiveSplit card.",
+    kPasteH: "Paste a card", kPasteP: "Paste a friend's stats card here (the text starting with SLS1.).", kAdd: "Add", kBad: "This isn't a Stats LiveSplit card.",
     demoGame: "Sample game", demoSegs: ["Prologue", "Forest", "Castle", "Boss 1", "Sewers", "Tower", "Final boss"],
   },
 };
@@ -546,7 +577,7 @@ function parseLss(text){
   const attempts = new Map();
   for(const a of (kid(root,"AttemptHistory")?.children || [])){
     const id = parseInt(a.getAttribute("id")); if(isNaN(id)) continue;
-    attempts.set(id, {id, date: pd(a.getAttribute("started")), ...tt(a)});
+    attempts.set(id, {id, date: pd(a.getAttribute("started")), end: pd(a.getAttribute("ended")), ...tt(a)});
   }
   const segments = kids(kid(root,"Segments"), "Segment").map((s, i) => {
     const pbEl = kids(kid(s,"SplitTimes"), "SplitTime").find(x => x.getAttribute("name") === "Personal Best");
@@ -578,7 +609,7 @@ function demo(){
       segments[k].hist.set(i, {real:v, game:g}); times.push([v,g]); tot += v; tg += g;
       const G = segments[k].gold; if(G.real == null || v < G.real) segments[k].gold = {real:v, game:g};
     }
-    attempts.push({id:i, date:new Date(d), real: dead ? null : tot, game: dead ? null : tg});
+    attempts.push({id:i, date:new Date(d), end:new Date(d + (dead ? 40 : tot) * 1e3), real: dead ? null : tot, game: dead ? null : tg});
     d += (rnd() < .15 ? 20 : 1) * (20 + rnd()*40) * 6e4;
     if(!dead && tot < pb){ pb = tot; let a = 0, b = 0; times.forEach(([v,g], k) => { a += v; b += g; segments[k].pb = {real:a, game:b}; }); }
   }
@@ -595,10 +626,13 @@ function analyse(R, method, period, win){
     atts = isFinite(last) ? atts.filter(a => a.date && +a.date >= last - period*864e5) : atts;
   }
   const ids = new Set(atts.map(a => a.id));
+  const other = method === "real" ? "game" : "real";
   const runs = atts.map(a => {
     let reached = -1; R.segments.forEach((s, i) => { if(s.hist.has(a.id)) reached = i; });
     const f = a[method], done = f != null && f > 0;
-    return {id:a.id, date:a.date, final: done ? f : null, done, died: done ? null : Math.min(n-1, reached+1),
+    // finished, but only timed in the other method (e.g. before load removal was set up): not a reset
+    const elsewhere = !done && a[other] != null && a[other] > 0;
+    return {id:a.id, date:a.date, end:a.end, final: done ? f : null, done, elsewhere, died: done || elsewhere ? null : Math.min(n-1, reached+1),
             segs: done ? R.segments.map(s => s.hist.get(a.id)?.[method] ?? null) : null};
   });
   const done = runs.filter(r => r.done);
@@ -610,15 +644,43 @@ function analyse(R, method, period, win){
   const segs = R.segments.map((s, i) => {
     const pts = [...s.hist].filter(([id, h]) => (period === "all" || ids.has(id)) && h[method] > 0).sort((a,b) => a[0]-b[0]).map(([id, h]) => ({id, v:h[method]}));
     const vals = pts.map(p => p.v);
-    const reached = runs.filter(r => r.done || r.died >= i).length, resets = runs.filter(r => r.died === i).length;
+    const reached = runs.filter(r => r.done || r.elsewhere || r.died >= i).length, resets = runs.filter(r => r.died === i).length;
     let pbSeg = null; const pbs_ = s.pb[method]; if(pbs_ != null){ pbSeg = pbs_ - prev; prev = pbs_; }
     const m = vals.length ? mean(vals) : null, gold = allGold[i];
     return {i, name:s.name, pts, n:vals.length, gold, pbSeg, mean:m, med:median(vals), worst: vals.length ? Math.max(...vals) : null, sd:sd(vals),
             loss: m != null && gold != null ? m - gold : null, reached, resets, rate: reached ? resets/reached*100 : 0};
   });
-  return {runs, done, segs, pbs, pb: fin.length ? Math.min(...fin) : null, worst: fin.length ? Math.max(...fin) : null,
+  return {runs, done, finished: runs.filter(r => r.done || r.elsewhere).length, segs, pbs, pb: fin.length ? Math.min(...fin) : null, worst: fin.length ? Math.max(...fin) : null,
     mean: fin.length ? mean(fin) : null, med: median(fin), sd: sd(fin), p25: pct(fin,25), p75: pct(fin,75),
     last: fin.length ? mean(fin.slice(-win)) : null, sob: allGold.every(g => g != null) ? allGold.reduce((a,b) => a+b, 0) : null};
+}
+
+/* ---------- storage: files in IndexedDB (no 5 MB limit), small settings in localStorage ---------- */
+const idb = (() => {
+  let db;
+  const open = () => db = db || new Promise((ok, ko) => {
+    const r = indexedDB.open("lsstats", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+  });
+  const run = (mode, fn) => open().then(d => new Promise((ok, ko) => {
+    const t = d.transaction("kv", mode), q = fn(t.objectStore("kv"));
+    t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => ko(t.error);
+  }));
+  return {get: k => run("readonly", st => st.get(k)), set: (k, v) => run("readwrite", st => st.put(v, k))};
+})();
+// IndexedDB first; localStorage when it's unavailable; a note when neither can keep it
+async function keep(key, value, legacy){
+  try { await idb.set(key, value); try { localStorage.removeItem(legacy); } catch(e){} return true; } catch(e){}
+  try { localStorage.setItem(legacy, JSON.stringify(value)); return true; } catch(e){}
+  setNote("keepFail"); return false;
+}
+async function kept(key, legacy){
+  let v; try { v = await idb.get(key); } catch(e){}
+  if(v !== undefined) return v;
+  try { v = JSON.parse(localStorage.getItem(legacy) || "null"); } catch(e){ v = null; }
+  if(v) keep(key, v, legacy);  // move older saves to IndexedDB
+  return v;
 }
 
 /* ---------- state ---------- */
@@ -648,6 +710,44 @@ function cutR(R){
   }
   return {...R, attempts, segments};
 }
+let HIDDEN = {};
+try { HIDDEN = JSON.parse(localStorage.getItem("lsstats.hidden") || "{}") || {}; } catch(e){}
+const saveHidden = () => { try { localStorage.setItem("lsstats.hidden", JSON.stringify(HIDDEN)); } catch(e){} };
+const isHidden = (list, a) => a.date && list.some(h => Math.abs(+a.date - h.t) <= 15 * 6e4 && a[h.m] != null && Math.abs(a[h.m] - h.f) <= .02);
+function hideR(R){
+  const list = HIDDEN[rkey(R)]; if(!list || !list.length) return R;
+  const gone = R.attempts.filter(a => isHidden(list, a)); if(!gone.length) return R;
+  const out = new Set(gone.map(a => a.id)), attempts = R.attempts.filter(a => !out.has(a.id));
+  const segments = R.segments.map(s => {
+    const hist = new Map([...s.hist].filter(([id]) => !out.has(id))), gold = {...s.gold};
+    // a gold set by a hidden run goes back to the best remaining time
+    for(const m of ["real", "game"]) if(gold[m] != null && gone.some(a => { const v = s.hist.get(a.id)?.[m]; return v != null && v <= gold[m] + .0005; })) gold[m] = null;
+    return {...s, hist, gold};
+  });
+  // a PB set by a hidden run goes back to the best remaining run
+  const n = segments.length;
+  for(const m of ["real", "game"]){
+    const pb = n ? R.segments[n - 1].pb[m] : null;
+    if(pb == null || !gone.some(a => a[m] != null && Math.abs(a[m] - pb) <= .02)) continue;
+    segments.forEach(s => s.pb = {...s.pb, [m]: null});
+    const best = attempts.filter(a => a[m] > 0).sort((a, b) => a[m] - b[m])[0];
+    if(best){ let c = 0; segments.forEach(s => { const v = s.hist.get(best.id)?.[m]; if(v != null){ c += v; s.pb = {...s.pb, [m]: c}; } }); }
+  }
+  return {...R, attempts, segments};
+}
+const viewR = R => cutR(hideR(R));
+function showHiddenNote(R){
+  const list = HIDDEN[rkey(R)] || [], k = R.attempts.filter(a => isHidden(list, a)).length, n = $("#hiddenNote");
+  n.hidden = !k; if(!k) return;
+  n.innerHTML = `${T("hiddenNote", k)} <button class="link" id="unhideBtn">${T("unhide")}</button>`;
+  $("#unhideBtn").onclick = () => { delete HIDDEN[rkey(R)]; saveHidden(); S.sel = null; render(); };
+}
+$("#hideRun").onclick = () => {
+  const F = S.files[S.cur], a = F && F.R.attempts.find(x => x.id === S.sel);
+  if(!a || !a.date || a[S.method] == null) return;
+  (HIDDEN[rkey(F.R)] = HIDDEN[rkey(F.R)] || []).push({t: +a.date, f: a[S.method], m: S.method});
+  saveHidden(); S.sel = null; render();
+};
 let MSTEP = 0;
 function modal(step){
   MSTEP = step; const m = $("#modal"), inp = $("#mIn"), yes = $("#mYes");
@@ -684,8 +784,11 @@ const OTHER = {};  // other games, looked up live: norm(name) -> {state, d}
 const SRC = "https://www.speedrun.com/api/v1";
 const norm = x => String(x || "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const isCeleste = R => R && !R.demo && norm(R.game).includes("celeste");
-const ext = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : "—";
-const today = () => new Date().toISOString().slice(0, 10);
+const safeUrl = u => typeof u === "string" && /^https?:\/\//i.test(u) ? u : null;
+const ext = (u, label) => safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : "—";
+// speedrun.com dates are calendar days ("2026-10-18"): read them as local days, not as UTC midnight
+const ymd = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 async function api(path){ const r = await fetch(SRC + path); if(!r.ok) throw new Error(r.status); return (await r.json()).data; }
 async function top1(path){
   const d = await api(path + (path.includes("?") ? "&" : "?") + "top=1&embed=players"), run = d.runs[0]?.run;
@@ -736,11 +839,42 @@ async function refreshCeleste(){
   WIKI = {...WIKI0, fetched: today(), levels, fg};
   try { localStorage.setItem("lsstats.wiki", JSON.stringify(WIKI)); } catch(e){}
 }
-const otherKey = R => norm(R.game) + "|" + (PICKS[norm(R.game)] || "");
+// records depend on the game picked and on the subcategory variables saved in the .lss
+const otherKey = R => norm(R.game) + "|" + (PICKS[norm(R.game)] || "") + "|" + JSON.stringify(R.vars || {});
+// the record to put next to the .lss: the category whose name starts the .lss category, the longest such
+function pickHero(fg, category, fallback){
+  const c = norm(category), hits = fg.filter(x => { const k = norm(x.base || x.name); return k && c.startsWith(k); });
+  return hits.sort((a, b) => norm(b.base || b.name).length - norm(a.base || a.name).length)[0] || fallback;
+}
+// LiveSplit subsplits: "-Name" segments belong to the next "{Section}Name" segment
+function sections(R, m){
+  const segs = R.segments;
+  if(!segs.some(s => /^(-|\{)/.test(s.name))) return segs.map((s, i) => ({name: s.name, idx: [i]}));
+  const out = []; let cur = [];
+  segs.forEach((s, i) => {
+    cur.push(i);
+    const sec = /^\{(.+?)\}/.exec(s.name);
+    if(sec || !s.name.startsWith("-")){ out.push({name: sec ? sec[1].trim() : s.name, idx: cur}); cur = []; }
+  });
+  if(cur.length) out.push({name: segs[cur[cur.length - 1]].name.replace(/^-/, ""), idx: cur});
+  return out;
+}
+// best time on each section: its gold for a single segment, else the best run through all its subsplits
+function sectionBests(R, m){
+  return sections(R, m).map(sec => {
+    if(sec.idx.length === 1){ const s = R.segments[sec.idx[0]], g = s.gold[m]; if(g > 0) return {...sec, best: g};
+      const v = [...s.hist.values()].map(h => h[m]).filter(x => x > 0); return {...sec, best: v.length ? Math.min(...v) : null}; }
+    const sum = new Map(), cnt = new Map();
+    for(const i of sec.idx) for(const [id, h] of R.segments[i].hist){ const v = h[m]; if(v > 0){ sum.set(id, (sum.get(id) || 0) + v); cnt.set(id, (cnt.get(id) || 0) + 1); } }
+    const full = [...sum].filter(([id]) => cnt.get(id) === sec.idx.length).map(([, v]) => v);
+    return {...sec, best: full.length ? Math.min(...full) : null};
+  });
+}
 function wikiSource(){
   const R = S.files[S.cur]?.R, choice = R && PICKS[norm(R.game)];
   if(!R || R.demo || !R.game || (choice ? choice === WIKI0.game : isCeleste(R)))
-    return {kind: "celeste", d: {...WIKI, id: WIKI0.game, title: "Celeste", web: "https://www.speedrun.com/celeste", note: T("wSub"), hero: WIKI.fg.find(c => c.name === "Any%")}};
+    return {kind: "celeste", d: {...WIKI, id: WIKI0.game, title: "Celeste", web: "https://www.speedrun.com/celeste", note: T("wSub"),
+      hero: pickHero(WIKI.fg, R && !R.demo ? R.category : "", WIKI.fg.find(c => c.name === "Any%"))}};
   const k = otherKey(R), o = OTHER[k];
   if(!o){
     OTHER[k] = {state: "loading"};
@@ -750,7 +884,7 @@ function wikiSource(){
   }
   if(o.state !== "ok") return {kind: o.state, game: R.game};
   const d = o.d;
-  return {kind: "other", d: {...d, note: T("wSubOther", d.ilCat) + (d.levels.length ? "" : " " + T("wNoLevels")), hero: d.fg.find(c => norm(c.base) === norm(R.category)) || d.fg[0]}};
+  return {kind: "other", d: {...d, note: T("wSubOther", d.ilCat) + (d.levels.length ? "" : " " + T("wNoLevels")), hero: pickHero(d.fg, R.category, d.fg[0])}};
 }
 function renderPick(R, d, hero){
   const row = $("#wPickRow"), sel = $("#wPick");
@@ -768,8 +902,13 @@ $("#wPick").onchange = e => {
   try { localStorage.setItem("lsstats.picks", JSON.stringify(PICKS)); } catch(err){}
   renderWiki();
 };
+let AUTO = false;
 function renderWiki(){
   const src = wikiSource(), R = S.files[S.cur]?.R, A = S.A, msg = $("#wMsg");
+  if(src.kind === "celeste" && !AUTO && Date.now() - (ymd(WIKI.fetched) || 0) > 7 * 864e5){
+    AUTO = true;  // once per visit, quietly: the saved records stay if speedrun.com can't be reached
+    refreshCeleste().then(() => { if(S.view === "wiki") renderWiki(); }, () => {});
+  }
   const ready = src.kind === "celeste" || src.kind === "other";
   $("#wTop").hidden = $("#wBottom").hidden = !ready; msg.hidden = ready;
   if(!ready){ msg.textContent = src.kind === "loading" ? T("wLoadingGame", src.game) : src.kind === "none" ? T("wNotFound", src.game) : T("wOffline"); return; }
@@ -779,14 +918,15 @@ function renderWiki(){
   $("#wGame").textContent = d.title;
   $("#wAnyLabel").textContent = hero ? T("wAnyLabel", hero.name) : "";
   $("#wAny").textContent = hero ? fmt(hero.wr.t, false, 3) : "—";
-  $("#wAnyDate").textContent = hero ? fdate(new Date(hero.wr.d)) : "";
+  $("#wAnyDate").textContent = hero ? fdate(ymd(hero.wr.d)) : "";
   $("#wAnyBy").textContent = hero ? hero.wr.p.join(", ") : "";
-  const cmp = mineOk && hero && A.pb != null && (cel ? /any/i.test(R.category) : norm(R.category) === norm(hero.base || hero.name));
+  const cmp = mineOk && hero && A.pb != null && pickHero([hero], R.category, null) === hero;
   const rows = cmp ? [[T("wYourPb"), fmt(A.pb)], [T("wGap"), fmt(A.pb - hero.wr.t, true)]] : [[T("wLoadFile"), ""]];
   $("#wAnyRows").innerHTML = rows.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("") +
     (hero ? `<div><span>${T("wWatch")}</span><span>${ext(hero.wr.v, T("video"))}</span></div>` : "");
   const mine = {};
-  if(mineOk) for(const L of d.levels){ const s = A.segs.find(x => norm(x.name).includes(norm(L.name))); if(s && s.gold != null) mine[L.name] = s.gold; }
+  if(mineOk){ const secs = sectionBests(viewR(R), S.method);
+    for(const L of d.levels){ const s = secs.find(x => norm(x.name).includes(norm(L.name))); if(s && s.best != null) mine[L.name] = s.best; } }
   const gaps = d.levels.filter(L => mine[L.name] != null).map(L => ({L, g: mine[L.name] - L.wr.t}));
   const top = gaps.reduce((b, x) => !b || x.g > b.g ? x : b, null), mg = Math.max(.001, ...gaps.map(x => x.g));
   $("#wHead").textContent = top ? T("wHeadGap", top.L.name, fs(top.g)) : cel ? T("wHead") : T("wHeadOther", d.title);
@@ -794,11 +934,11 @@ function renderWiki(){
   $("#wLevels").hidden = !d.levels.length;
   $("#wLevels").innerHTML = `<thead><tr><th>${T(cel ? "thChapter" : "thLevel")}</th><th>WR</th><th class="hm">${T("thRunner")}</th><th class="hm">Date</th><th class="hm">${T("thVideo")}</th><th>${T("thYourGold")}</th><th>${T("thGap")}</th></tr></thead><tbody>` +
     d.levels.map(L => { const g = mine[L.name], dd = g != null ? g - L.wr.t : null;
-      return `<tr style="cursor:default"><td>${ext(L.wr.u, L.name)}</td><td class="gd">${fmt(L.wr.t, false, 3)}</td><td class="hm mut">${esc(L.wr.p.join(", "))}</td><td class="hm mut">${fdate(new Date(L.wr.d))}</td><td class="hm">${ext(L.wr.v, T("video"))}</td><td>${fmt(g)}</td>` +
+      return `<tr style="cursor:default"><td>${ext(L.wr.u, L.name)}</td><td class="gd">${fmt(L.wr.t, false, 3)}</td><td class="hm mut">${esc(L.wr.p.join(", "))}</td><td class="hm mut">${fdate(ymd(L.wr.d))}</td><td class="hm">${ext(L.wr.v, T("video"))}</td><td>${fmt(g)}</td>` +
         `<td>${dd == null ? "—" : `<span class="gap"><i style="width:${Math.max(2, dd/mg*60)}px"></i>${fmt(dd, true)}</span>`}</td></tr>`; }).join("") + "</tbody>";
-  $("#wSrc").textContent = T("wSrc", fdate(new Date(d.fetched)));
+  $("#wSrc").textContent = T("wSrc", fdate(ymd(d.fetched)));
   $("#wFg").innerHTML = `<thead><tr><th>${T("thCategory")}</th><th>WR</th><th class="hm">${T("thRunner")}</th><th class="hm">Date</th><th>${T("thVideo")}</th></tr></thead><tbody>` +
-    d.fg.map(c => `<tr style="cursor:default"><td>${ext(c.wr.u, c.name)}</td><td class="gd">${fmt(c.wr.t, false, 3)}</td><td class="hm mut">${esc(c.wr.p.join(", "))}</td><td class="hm mut">${fdate(new Date(c.wr.d))}</td><td>${ext(c.wr.v, T("video"))}</td></tr>`).join("") + "</tbody>";
+    d.fg.map(c => `<tr style="cursor:default"><td>${ext(c.wr.u, c.name)}</td><td class="gd">${fmt(c.wr.t, false, 3)}</td><td class="hm mut">${esc(c.wr.p.join(", "))}</td><td class="hm mut">${fdate(ymd(c.wr.d))}</td><td>${ext(c.wr.v, T("video"))}</td></tr>`).join("") + "</tbody>";
   const tips = [];
   if(top) tips.push(T("tipGap", esc(top.L.name), fs(top.g)) + (top.L.wr.v ? ` ${ext(top.L.wr.v, T("video"))}` : ""));
   if(A && R && !R.demo){
@@ -813,7 +953,7 @@ $("#wRefresh").onclick = async () => {
   const b = $("#wRefresh"), src = wikiSource(); b.disabled = true; b.textContent = T("wLoading");
   if(src.kind === "celeste"){
     try { await refreshCeleste(); b.textContent = T("wDone"); }
-    catch(e){ b.textContent = T("wRefresh"); setTimeout(() => $("#wSrc").textContent = T("wFail") + " " + T("wSrc", fdate(new Date(WIKI.fetched))), 0); }
+    catch(e){ b.textContent = T("wRefresh"); setTimeout(() => $("#wSrc").textContent = T("wFail") + " " + T("wSrc", fdate(ymd(WIKI.fetched))), 0); }
   } else { const R = S.files[S.cur].R; delete OTHER[otherKey(R)]; delete CANDS[norm(R.game)]; }
   renderWiki(); setTimeout(() => { b.disabled = false; b.textContent = T("wRefresh"); }, 3000);
 };
@@ -823,28 +963,35 @@ function fdur(ms){ const m = Math.round(ms / 6e4), h = Math.floor(m / 60); retur
 function renderSessions(A){
   const rs = A.runs.filter(r => r.date).sort((a, b) => a.date - b.date), out = [];
   let cur = null;
-  for(const r of rs){ if(!cur || r.date - cur.last > 2 * 3600e3){ cur = {start: r.date, last: r.date, runs: []}; out.push(cur); } cur.last = r.date; cur.runs.push(r); }
+  for(const r of rs){
+    if(!cur || r.date - cur.last > 2 * 3600e3){ cur = {start: r.date, last: r.date, end: r.date, runs: []}; out.push(cur); }
+    cur.last = r.date; cur.runs.push(r);
+    if(r.end && r.end > cur.end) cur.end = r.end; else if(r.date > cur.end) cur.end = r.date;
+  }
   out.reverse();
   const last = out[0];
   if(!last){ $("#sesH").textContent = T("sesH"); $("#sessions").innerHTML = ""; return; }
-  const sum = x => { const done = x.runs.filter(r => r.done).map(r => r.final); return {n: x.runs.length, done: done.length, best: done.length ? Math.min(...done) : null, avg: done.length ? mean(done) : null, pb: x.runs.some(r => r.isPb)}; };
+  const sum = x => { const done = x.runs.filter(r => r.done).map(r => r.final);
+    return {n: x.runs.length, done: x.runs.filter(r => r.done || r.elsewhere).length, best: done.length ? Math.min(...done) : null, avg: done.length ? mean(done) : null, pb: x.runs.some(r => r.isPb)}; };
   const L = sum(last);
   $("#sesH").textContent = L.pb ? T("sesPb") : L.best != null ? T("sesLast", L.n, fmt(L.best)) : T("sesLastNone", L.n);
   $("#sessions").innerHTML = `<thead><tr><th>${T("thDate")}</th><th class="hm">${T("thDur")}</th><th>${T("thAtt")}</th><th>${T("thDone")}</th><th>${T("thBest")}</th><th class="hm">${T("thAvg")}</th><th>PB</th></tr></thead><tbody>` +
     out.slice(0, 10).map(x => { const v = sum(x);
-      return `<tr style="cursor:default"><td>${esc(fdt(x.start))}</td><td class="hm">${fdur(x.last - x.start)}</td><td>${v.n}</td><td>${v.done}</td><td>${fmt(v.best)}</td><td class="hm">${fmt(v.avg)}</td><td class="gd">${v.pb ? "★" : ""}</td></tr>`; }).join("") + "</tbody>";
+      return `<tr style="cursor:default"><td>${esc(fdt(x.start))}</td><td class="hm">${fdur(x.end - x.start)}</td><td>${v.n}</td><td>${v.done}</td><td>${fmt(v.best)}</td><td class="hm">${fmt(v.avg)}</td><td class="gd">${v.pb ? "★" : ""}</td></tr>`; }).join("") + "</tbody>";
 }
 
 /* ---------- compare with friends (their .lss files or exported stats cards) ---------- */
-let PEERS = [], MYNAME = "";
-try { PEERS = JSON.parse(localStorage.getItem("lsstats.peers") || "[]") || []; MYNAME = localStorage.getItem("lsstats.myname") || ""; } catch(e){}
-const savePeers = () => { try { localStorage.setItem("lsstats.peers", JSON.stringify(PEERS)); } catch(e){} };
+let PEERS = [], MYNAME = "";  // friends are loaded at start-up (see boot)
+try { MYNAME = localStorage.getItem("lsstats.myname") || ""; } catch(e){}
+const cleanPeers = list => (Array.isArray(list) ? list : []).map(p => p && p.kind === "card" ? {...p, name: txt(p.name, 40), card: cleanCard(p.card)} : p)
+  .filter(p => p && typeof p.id === "string" && (p.kind === "lss" ? typeof p.text === "string" : p.kind === "card" && p.card));
+const savePeers = () => keep("peers", PEERS, "lsstats.peers");
 const myName = () => MYNAME || T("you");
 const r3 = v => v == null ? null : Math.round(v * 1000) / 1000;
 const METHOD = m => m === "game" ? "Game Time" : "Real Time";
 function statsOf(R, m, own){
-  const A = analyse(own ? cutR(R) : R, m, "all", S.win);
-  return {attempts: A.runs.length, finished: A.done.length, pb: A.pb, sob: A.sob, mean: A.mean, med: A.med, sd: A.sd,
+  const A = analyse(own ? viewR(R) : R, m, "all", S.win);
+  return {attempts: A.runs.length, finished: A.finished, pb: A.pb, sob: A.sob, mean: A.mean, med: A.med, sd: A.sd,
     segs: A.segs.map(s => ({n: s.name, g: s.gold, m: s.mean, r: s.resets, re: s.reached})),
     prog: A.done.map(r => [r.date ? +r.date : null, r.final])};
 }
@@ -852,16 +999,54 @@ function makeCard(){
   const R = S.files[S.cur].R, times = {};
   for(const m of ["real", "game"]){
     const st = statsOf(R, m, true); if(!st.attempts) continue;
+    // only the runs that improved the PB: that's all the chart needs, and it keeps the card short
+    let best = Infinity;
+    const prog = st.prog.filter(([t]) => t != null).sort((a, b) => a[0] - b[0]).filter(([, f]) => f < best && (best = f, true));
     times[m] = {...st, pb: r3(st.pb), sob: r3(st.sob), mean: r3(st.mean), med: r3(st.med), sd: r3(st.sd),
-      segs: st.segs.map(s => ({...s, g: r3(s.g), m: r3(s.m)})), prog: st.prog.slice(-1000).map(([t, f]) => [t, r3(f)])};
+      segs: st.segs.map(s => ({...s, g: r3(s.g), m: r3(s.m)})), prog: prog.map(([t, f]) => [Math.round(t / 6e4) * 6e4, r3(f)])};
   }
-  return {app: "stats-livesplit", v: 1, name: myName(), game: R.game || "", category: R.category || "", made: today(), times};
+  return {app: "stats-livesplit", v: 2, name: MYNAME, game: R.game || "", category: R.category || "", made: today(), times};
 }
-const isCard = c => c && c.app === "stats-livesplit" && c.times && typeof c.times === "object";
+// a card comes from someone else: keep only well-formed numbers and short strings
+const num = v => typeof v === "number" && isFinite(v) ? v : null;
+const cnt = v => Number.isInteger(v) && v >= 0 ? v : 0;
+const txt = (v, max) => typeof v === "string" ? v.slice(0, max) : "";
+function cleanTimes(t){
+  if(!t || typeof t !== "object") return null;
+  return {attempts: cnt(t.attempts), finished: cnt(t.finished), pb: num(t.pb), sob: num(t.sob), mean: num(t.mean), med: num(t.med), sd: num(t.sd),
+    segs: Array.isArray(t.segs) ? t.segs.slice(0, 500).map(x => x && typeof x === "object" ? {n: txt(x.n, 120), g: num(x.g), m: num(x.m), r: cnt(x.r), re: cnt(x.re)} : null).filter(Boolean) : [],
+    prog: Array.isArray(t.prog) ? t.prog.slice(0, 5000).filter(Array.isArray).map(([d, f]) => [num(d), num(f)]).filter(([, f]) => f != null) : []};
+}
+function cleanCard(c){
+  if(!c || typeof c !== "object" || c.app !== "stats-livesplit" || !c.times || typeof c.times !== "object") return null;
+  const times = {};
+  for(const m of ["real", "game"]){ const t = cleanTimes(c.times[m]); if(t) times[m] = t; }
+  if(!Object.keys(times).length) return null;
+  return {app: c.app, v: cnt(c.v), name: txt(c.name, 40).trim(), game: txt(c.game, 200), category: txt(c.category, 200), made: txt(c.made, 10), times};
+}
+// shared as "SLS1." + base64url(deflate(JSON)); plain JSON is accepted too
+async function packCard(card){
+  const json = JSON.stringify(card);
+  if(typeof CompressionStream !== "function") return json;
+  const u8 = new Uint8Array(await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+  let bin = ""; for(let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  return "SLS1." + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function unpackCard(text){
+  text = text.trim();
+  if(text.startsWith("SLS1.")){
+    const b = text.slice(5).replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/"), bin = atob(b + "=".repeat((4 - b.length % 4) % 4));
+    const json = await new Response(new Blob([Uint8Array.from(bin, ch => ch.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    return cleanCard(JSON.parse(json));
+  }
+  return text.startsWith("{") ? cleanCard(JSON.parse(text)) : null;
+}
+const looksLikeCard = text => /^\s*(SLS1\.|\{)/.test(text);
 function players(){
   const F = S.files[S.cur]; if(!F) return {list: [], ignored: [], fallback: []};
   const me = F.R, key = norm(me.game) + "|" + norm(me.category), list = [], ignored = [], fallback = [];
   list.push({id: "me", you: true, name: myName(), st: statsOf(me, S.method, true)});
+  PEERS = cleanPeers(PEERS);
   for(const p of PEERS){
     let game, cat, st;
     if(p.kind === "lss"){ let R; try { R = parseLss(p.text); } catch(e){ continue; } game = R.game; cat = R.category; st = statsOf(R, S.method, false); }
@@ -884,29 +1069,33 @@ $("#peerFile").onchange = async e => {
   for(const f of e.target.files){
     try {
       const text = await f.text();
-      if(text.trim().startsWith("{")){ const c = JSON.parse(text); if(!isCard(c)) throw new Error(); addPeer({kind: "card", card: c, name: c.name}); }
-      else { parseLss(text); addPeer({kind: "lss", text, name: f.name.replace(/\.(lss|xml)$/i, "")}); }
+      if(looksLikeCard(text)){ const c = await unpackCard(text); if(!c) throw new Error(); addPeer({kind: "card", card: c, name: c.name}); }
+      else { parseLss(text); addPeer({kind: "lss", text, name: f.name.replace(/\.(lss|xml|txt)$/i, "")}); }
     } catch(err){ bad.push(f.name); }
   }
   e.target.value = ""; S.cnote = bad.length ? T("cBadFile", bad.join(", ")) : ""; renderCmp();
 };
 let KMODE = "";
+async function fillCard(){ $("#kText").value = await packCard(makeCard()); $("#kGo").textContent = T("kCopy"); }
 function cardModal(mode){
   KMODE = mode; const m = $("#cardModal"), ta = $("#kText");
   if(!mode){ m.hidden = true; return; }
   const ex = mode === "export";
   $("#kH").textContent = T(ex ? "kExportH" : "kPasteH"); $("#kP").textContent = T(ex ? "kExportP" : "kPasteP"); $("#kP").classList.remove("err");
-  ta.readOnly = ex; ta.value = ex ? JSON.stringify(makeCard()) : "";
+  $("#kNameRow").hidden = !ex; $("#kName").value = MYNAME; $("#kName").placeholder = T("kNamePh");
+  ta.readOnly = ex; ta.value = "";
   $("#kClose").textContent = T("kClose"); $("#kDl").textContent = T("kDl"); $("#kDl").hidden = !ex; $("#kGo").textContent = T(ex ? "kCopy" : "kAdd");
-  m.hidden = false; ex ? ta.select() : ta.focus();
+  m.hidden = false;
+  if(ex){ fillCard().then(() => MYNAME ? ta.select() : $("#kName").focus()); } else ta.focus();
 }
+$("#kName").oninput = () => { MYNAME = $("#kName").value.trim(); try { localStorage.setItem("lsstats.myname", MYNAME); } catch(e){} fillCard(); };
 $("#cExport").onclick = () => { if(S.files.length) cardModal("export"); };
 $("#cPaste").onclick = () => cardModal("paste");
 $("#kClose").onclick = () => cardModal("");
 $("#cardModal").onclick = e => { if(e.target.id === "cardModal") cardModal(""); };
 addEventListener("keydown", e => { if(e.key === "Escape" && KMODE) cardModal(""); });
 $("#kDl").onclick = () => {
-  const c = $("#kText").value, a = document.createElement("a");
+  const c = JSON.stringify(makeCard(), null, 1), a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([c], {type: "application/json"}));
   a.download = `${(norm(myName()) || "stats")}-${norm(S.files[S.cur].R.game) || "game"}.json`; a.click();
 };
@@ -915,7 +1104,7 @@ $("#kGo").onclick = async () => {
     try { await navigator.clipboard.writeText($("#kText").value); $("#kGo").textContent = T("kCopied"); } catch(e){ $("#kText").select(); }
     return;
   }
-  try { const c = JSON.parse($("#kText").value.trim()); if(!isCard(c)) throw new Error(); addPeer({kind: "card", card: c, name: c.name}); cardModal(""); S.cnote = ""; renderCmp(); }
+  try { const c = await unpackCard($("#kText").value); if(!c) throw new Error(); addPeer({kind: "card", card: c, name: c.name}); cardModal(""); S.cnote = ""; renderCmp(); }
   catch(e){ $("#kP").textContent = T("kBad"); $("#kP").classList.add("err"); }
 };
 seg("#cSegMode", "cmode", renderCmp);
@@ -964,7 +1153,7 @@ function renderCmp(){
     const vs = list.map(p => { const s = segOf(p, i); return {s, v: val(s)}; }), ok = vs.map(x => x.v).filter(v => v != null);
     let b = ok.length > 1 ? Math.min(...ok) : null; if(b != null && ok.every(v => Math.abs(v - b) < .0005)) b = null;
     vs.forEach((x, j) => { if(b != null && x.v != null && Math.abs(x.v - b) < .0005) owned[j]++; });
-    return `<tr style="cursor:default"><td>${esc(seg.n)}</td>${vs.map(x => `<td class="${b != null && x.v != null && Math.abs(x.v - b) < .0005 ? "best" : ""}">${show(x.s, x.v)}</td>`).join("")}</tr>`;
+    return `<tr style="cursor:default"><td>${esc(seg.n)}</td>${vs.map(x => `<td class="${b != null && x.v != null && Math.abs(x.v - b) < .0005 ? "best" : ""}">${esc(show(x.s, x.v))}</td>`).join("")}</tr>`;
   });
   const most = Math.max(...owned), top = owned.indexOf(most), alone = owned.filter(x => x === most).length === 1;
   $("#cSegH").textContent = mode === "gold" && list.length > 1 && most && alone ? (me(list[top]) ? T("cSegHYou", most, mySegs.length) : T("cSegH", list[top].name, most, mySegs.length)) : T("cSegH0");
@@ -999,7 +1188,7 @@ function drawProg(list){
 function liveRun(st){
   const el = $("#liveRun"), F = S.files[S.cur];
   if(!st || !st.connected || !(st.phase === "Running" || st.phase === "Paused") || !F){ el.hidden = true; return; }
-  const R = cutR(F.R), m = st.method || S.method, n = R.segments.length;
+  const R = viewR(F.R), m = st.method || S.method, n = R.segments.length;
   const golds = R.segments.map(s => { const g = s.gold[m]; if(g > 0) return g; const v = [...s.hist.values()].map(h => h[m]).filter(x => x > 0); return v.length ? Math.min(...v) : null; });
   const fins = R.attempts.map(a => a[m]).filter(x => x > 0), pb = fins.length ? Math.min(...fins) : null;
   let h = `<span class="m">${T("lrRun")}</span><b>${fmt(st.time, false, 1)}</b><span>${esc(st.split || "")}</span>`;
@@ -1011,7 +1200,7 @@ function liveRun(st){
   }
   el.innerHTML = h; el.hidden = false;
 }
-function updNote(st){ const u = st?.update, n = $("#updNote"); n.hidden = !u; if(u) n.innerHTML = T("upd", esc(u.version), esc(u.url)); }
+function updNote(st){ const u = st?.update, n = $("#updNote"); n.hidden = !(u && safeUrl(u.url)); if(!n.hidden) n.innerHTML = T("upd", esc(u.version), esc(u.url)); }
 
 const HASH = {wiki: "#wiki", cmp: "#compare"};
 function showView(){
@@ -1051,7 +1240,7 @@ function mergeLive(R, live){
   let next = Math.max(0, ...R.attempts.map(a => a.id)) + 1;
   for(const L of live){
     const m = L.method === "game" ? "game" : "real", id = next++;
-    R.attempts.push({id, date: new Date(L.started), real: null, game: null, [m]: L.final, uid: L.uid});
+    R.attempts.push({id, date: new Date(L.started), end: L.ended ? new Date(L.ended) : null, real: null, game: null, [m]: L.final, uid: L.uid});
     const upto = L.final != null ? R.segments.length : Math.min(L.died ?? 0, R.segments.length);
     for(let i = 0; i < upto; i++){
       const v = L.segs[i] ?? null, s = R.segments[i];
@@ -1071,10 +1260,15 @@ function pill(st){
   S.status = st;
   const p = $("#pill"); p.hidden = false;
   p.classList.toggle("off", !st || !st.connected); p.classList.toggle("run", !!st && st.phase === "Running");
-  $("#pillT").textContent = !st ? T("pStopped") : !st.connected ? T("pOff") :
+  $("#pillT").textContent = !st ? T("pStopped") : !st.connected ? T(st.busy ? "pBusy" : "pOff") :
     st.phase === "Running" ? T("pRun", st.split || "", fmt(st.time, false, 1)) :
     st.phase === "Paused" ? T("pPause", st.split || "") : st.phase === "Ended" ? T("pEnded") : T("pReady");
-  liveRun(st); updNote(st);
+  liveRun(st); updNote(st); liveWarn(st);
+}
+function liveWarn(st){
+  const f = st?.foreign, e = st?.store_error, n = $("#liveWarn");
+  const msg = [f ? (f.kind === "name" ? T("lwForeign", f.got, f.want) : T("lwForeignN")) : "", e ? T("lwStore", e) : ""].filter(Boolean).join(" ");
+  n.hidden = !msg; n.textContent = msg;
 }
 async function live(){
   let v = -1, known = null, first = true;
@@ -1193,9 +1387,9 @@ function drawSeg(){
 
 /* ---------- rendering ---------- */
 function render(){
-  const F = S.files[S.cur], R = cutR(F.R);
+  const F = S.files[S.cur], R = viewR(F.R);
   S.A = analyse(R, S.method, S.period, S.win);
-  showResetNote(F.R);
+  showResetNote(F.R); showHiddenNote(F.R);
   const A = S.A, D = A.done, filt = S.period !== "all";
   if(S.sel == null || !D.find(r => r.id === S.sel)) S.sel = D.length ? D.reduce((a, b) => b.final < a.final ? b : a).id : null;
   if(S.seg == null || S.seg >= A.segs.length) S.seg = A.segs.reduce((b, s) => (s.loss ?? -1) > (A.segs[b].loss ?? -1) ? s.i : b, 0);
@@ -1207,7 +1401,7 @@ function render(){
   $("#tPbL").textContent = A.pb == null ? T("noFinished") : `${filt ? T("bestOfPeriod") : "PB"}${pbRun?.date ? " · " + fdate(pbRun.date) : ""}`;
   const rows = [[T("sob"), fmt(A.sob), "gd"], [T("timeSave"), A.sob != null && A.pb != null ? fmt(A.pb - A.sob) : "—"],
     [T("mean"), fmt(A.mean)], [T("median"), fmt(A.med)], [T("worstRun"), fmt(A.worst)], [T("consistency"), A.sd ? "± " + fmt(A.sd) : "—"],
-    [T("lastN", S.win), fmt(A.last)], [T("finished"), `${D.length} · ${A.runs.length ? (D.length/A.runs.length*100).toFixed(1) : 0} %`]];
+    [T("lastN", S.win), fmt(A.last)], [T("finished"), `${A.finished} · ${A.runs.length ? (A.finished/A.runs.length*100).toFixed(1) : 0} %`]];
   $("#tRows").innerHTML = rows.map(([k, v, c]) => `<div><span>${esc(k)}</span><span class="${c || ""}">${esc(v)}</span></div>`).join("");
 
   let h = T("headNone"), hs = T("subNone");
@@ -1230,7 +1424,7 @@ function render(){
     A.segs.map(s => `<tr data-i="${s.i}" class="${s.i === S.seg ? "sel" : ""}"><td>${esc(s.name)}</td><td class="gd">${fmt(s.gold)}</td><td class="hm">${fmt(s.pbSeg)}</td><td>${fmt(s.mean)}</td>` +
       `<td><span class="lb"><i style="width:${Math.max(2, (s.loss ?? 0)/ml*70)}px"></i>${fmt(s.loss, true)}</span></td><td class="hm">${s.sd ? "± " + fmt(s.sd) : "—"}</td></tr>`).join("") +
     `</tbody><tfoot><tr><td>${T("total")}</td><td class="gd">${fmt(A.sob)}</td><td class="hm">${fmt(A.segs.reduce((a, s) => a + (s.pbSeg ?? 0), 0) || null)}</td><td>${fmt(A.segs.every(s => s.mean != null) ? A.segs.reduce((a, s) => a + s.mean, 0) : null)}</td><td>${fmt(A.segs.reduce((a, s) => a + (s.loss ?? 0), 0), true)}</td><td class="hm"></td></tr></tfoot>`;
-  $("#splits").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { S.seg = +tr.dataset.i; $("#splits").querySelectorAll("tbody tr").forEach(x => x.classList.toggle("sel", x === tr)); renderSeg(); });
+  $("#splits").querySelectorAll("tbody tr").forEach(tr => clickable(tr, () => { S.seg = +tr.dataset.i; $("#splits").querySelectorAll("tbody tr").forEach(x => x.classList.toggle("sel", x === tr)); renderSeg(); }));
 
   renderSessions(A);
   if(S.view === "wiki"){ renderWiki(); return; }
@@ -1248,6 +1442,7 @@ function renderSeg(){
 
 function renderRun(){
   const A = S.A, r = A.done.find(x => x.id === S.sel);
+  $("#hideRun").hidden = !r || !r.date;
   if(!r){ $("#runH").textContent = T("runNone"); $("#runS").textContent = T("runNoneSub"); $("#runT").innerHTML = ""; return; }
   $("#runH").textContent = T("runH", fmt(r.final), r.rank === 1, fmt(r.final - A.pb, true));
   $("#runS").textContent = T("runS", r.id, fdt(r.date), r.rank, A.done.length);
@@ -1262,7 +1457,10 @@ function renderRank(){
   const A = S.A, list = [...A.done].sort((a, b) => S.rank === "best" ? a.final - b.final : b.final - a.final).slice(0, Math.max(6, A.segs.length + 1));
   $("#rank").innerHTML = `<thead><tr><th>#</th><th>${T("thTime")}</th><th>vs PB</th><th>Date</th></tr></thead><tbody>` +
     list.map(r => `<tr data-id="${r.id}" class="${r.id === S.sel ? "sel" : ""}"><td>${r.rank}</td><td>${fmt(r.final)}</td><td class="mut">${fmt(r.final - A.pb, true)}</td><td class="mut">${r.date ? fdate(r.date) : "—"}</td></tr>`).join("") + "</tbody>";
-  $("#rank").querySelectorAll("tbody tr").forEach(tr => tr.onclick = () => { S.sel = +tr.dataset.id; drawRuns(); renderRun(); renderRank(); });
+  $("#rank").querySelectorAll("tbody tr").forEach(tr => clickable(tr, () => {
+    S.sel = +tr.dataset.id; drawRuns(); renderRun(); renderRank();
+    $(`#rank tr[data-id="${S.sel}"]`)?.focus();  // keep the keyboard where it was
+  }));
 }
 
 /* ---------- files ---------- */
@@ -1278,12 +1476,13 @@ async function load(list){
   if(ok.length){
     const real = S.files.filter(f => !f.R.demo).filter(f => !ok.some(o => o.name === f.name));
     S.files = [...real, ...ok]; S.cur = S.files.length - ok.length; S.sel = S.seg = null;
-    try { const keep = S.files.map(({name, text}) => ({name, text})); if(JSON.stringify(keep).length < 4.5e6) localStorage.setItem("lsstats", JSON.stringify(keep)); } catch(e){}
+    const saving = keep("files", S.files.map(({name, text}) => ({name, text})), "lsstats");
     fillSelect(); render();
     const R = S.files[S.cur].R, hasGame = R.attempts.some(a => a.game > 0);
     if(bad.length) setNote("readErr", bad.join(" · "));
     else if(!R.attempts.length) setNote("emptyNote", gameName(R) + (R.category ? " · " + R.category : ""));
     else setNote(hasGame || S.method === "real" ? null : "noGameNote");
+    await saving;
   } else if(bad.length) setNote("readErr", bad.join(" · "));
 }
 $("#file").onchange = e => { load([...e.target.files]); e.target.value = ""; };
@@ -1293,24 +1492,26 @@ addEventListener("dragleave", () => { if(--dc <= 0){ dc = 0; $("#drop").hidden =
 addEventListener("dragover", e => e.preventDefault());
 addEventListener("drop", e => { e.preventDefault(); dc = 0; $("#drop").hidden = true; if(e.dataTransfer.files.length) load([...e.dataTransfer.files]); });
 
-applyLang();
-if(window.LS_LIVE){ $("#liveHint").hidden = true; $(".open").hidden = true; setNote("connecting"); live(); }
-else if(window.LS_EMBED){
-  // report.html written by livesplit_stats.py: the .lss is embedded in the page
-  const E = window.LS_EMBED;
-  try { S.files = [{name: E.name, R: parseLss(E.lss)}]; } catch(e){ setNote("readErr", `${E.name} : ${e.message}`); }
-  if(E.method) setMethod(E.method);
-  if(E.window){ S.win = E.window; $("#win").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === S.win)); }
-  if(S.files.length){ fillSelect(); render(); if(!S.files[0].R.attempts.length) setNote("emptyNote", gameName(S.files[0].R)); }
+async function boot(){
+  applyLang();
+  PEERS = cleanPeers(await kept("peers", "lsstats.peers"));
+  if(window.LS_LIVE){ $("#liveHint").hidden = true; $(".open").hidden = true; setNote("connecting"); live(); }
+  else if(window.LS_EMBED){
+    // report.html written by livesplit_stats.py: the .lss is embedded in the page
+    const E = window.LS_EMBED;
+    try { S.files = [{name: E.name, R: parseLss(E.lss)}]; } catch(e){ setNote("readErr", `${E.name} : ${e.message}`); }
+    if(E.method) setMethod(E.method);
+    if(E.window){ S.win = E.window; $("#win").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.v === S.win)); }
+    if(S.files.length){ fillSelect(); render(); if(!S.files[0].R.attempts.length) setNote("emptyNote", gameName(S.files[0].R)); }
+  }
+  else {
+    for(const f of (await kept("files", "lsstats")) || []){ try { S.files.push({name: f.name, text: f.text, R: parseLss(f.text)}); } catch(e){} }
+    if(!S.files.length){ const R = demo(); nameDemo(R); S.files = [{R}]; setNote("demoNote"); }
+    fillSelect(); render();
+  }
+  showView();
 }
-else {
-  let saved = [];
-  try { saved = JSON.parse(localStorage.getItem("lsstats") || "[]"); } catch(e){}
-  for(const f of saved){ try { S.files.push({name:f.name, text:f.text, R:parseLss(f.text)}); } catch(e){} }
-  if(!S.files.length){ const R = demo(); nameDemo(R); S.files = [{R}]; setNote("demoNote"); }
-  fillSelect(); render();
-}
-showView();
+boot();
 let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if(S.A && S.view === "stats"){ drawRuns(); drawHist(); drawSeg(); } else if(S.view === "cmp" && S.files.length) renderCmp(); }, 60); });
 ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg")); ro.observe($("#cProg"));
 }
