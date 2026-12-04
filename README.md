@@ -19,6 +19,12 @@ The language follows Windows (French or English). Switch it with the **EN / FR**
 
 When a newer version is published, the black window and the page tell you, with a download link.
 
+## Themes
+
+The menu next to the language picks the look: **auto** (follows your system), **light**, **dark**, or **Celeste**, a night on the mountain with stars, falling snow, strawberry and crystal colours and pixel titles (an original design inspired by the game's mood, with none of its art). Your choice is remembered; the falling snow stops if your system asks for reduced motion.
+
+![Celeste theme](docs/theme-celeste.png)
+
 ## During a run
 
 While a run is in progress, a strip at the top of the page shows the time, the current split, how far ahead or behind your PB you were at the last split, the best possible time (your time so far plus your golds for the rest) and whether a PB is still possible.
@@ -169,6 +175,10 @@ Pour changer de fichier, glisse un autre `.lss` sur l'exe. Si Windows affiche «
 La langue suit celle de Windows (français ou anglais). Change-la avec les boutons **EN / FR** de la page, ou lance le programme avec `--lang fr` ou `--lang en` (c'est retenu).
 
 Quand une nouvelle version sort, la fenêtre noire et la page te le disent, avec un lien pour la télécharger.
+
+### Thèmes
+
+Le menu à côté de la langue choisit l'apparence : **auto** (suit ton système), **clair**, **sombre**, ou **Celeste**, une nuit sur la montagne avec des étoiles, de la neige qui tombe, des couleurs fraise et cristal et des titres en pixels (un design original inspiré de l'ambiance du jeu, sans rien reprendre de ses images). Ton choix est retenu ; la neige s'arrête si ton système demande moins d'animations.
 
 ### Pendant une run
 

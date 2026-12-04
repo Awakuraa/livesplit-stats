@@ -237,6 +237,23 @@ function makeLss({ game, category, names, runs }){
   check("old save moved over", [await big.$eval("#tAtt", e => e.textContent), await big.evaluate(() => localStorage.getItem("lsstats"))], ["6 attempts", null]);
   await big.close();
 
+  // themes: chosen in the header, remembered, applied before the page paints
+  const th = await browser.newPage({ locale: "en-US", colorScheme: "dark" });
+  th.on("pageerror", e => errors.push(e.message));
+  await th.route(/fonts\.(googleapis|gstatic)\.com|speedrun\.com/, r => r.abort());
+  await th.goto(PAGE);
+  const bg = () => th.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+  check("auto follows the system", [await th.$eval("#look", e => e.value), await th.evaluate(() => getComputedStyle(document.body).backgroundColor)], ["auto", "rgb(10, 12, 15)"]);
+  await th.selectOption("#look", "celeste");
+  check("celeste theme", [await th.evaluate(() => document.documentElement.dataset.look), await bg()], ["celeste", "#160f2e"]);
+  await th.reload();
+  check("theme remembered", [await th.evaluate(() => document.documentElement.dataset.look), await th.$eval("#look", e => e.value)], ["celeste", "celeste"]);
+  await th.selectOption("#look", "light");
+  check("light forced on a dark system", await th.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(255, 255, 255)");
+  await th.selectOption("#look", "auto");
+  check("back to auto", await th.evaluate(() => document.documentElement.hasAttribute("data-look")), false);
+  await th.close();
+
   // speedrun.com dates stay the same calendar day in every time zone
   const html = fs.readFileSync(path.join(ROOT, "livesplit-stats.html"), "utf8");
   const anyDay = /"name":"Any%","wr":\{[^}]*"d":"(\d{4})-(\d{2})-(\d{2})"/.exec(html);

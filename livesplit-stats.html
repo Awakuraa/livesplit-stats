@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stats LiveSplit</title>
+<script>try { var l = localStorage.getItem("lsstats.look"); if(l && l !== "auto") document.documentElement.setAttribute("data-look", l); } catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@500;700&family=VT323&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday hobby, read like a work dashboard
    IDEA a LiveSplit layout blown up: dark timer window, gold = best, green = ahead, red = behind
@@ -156,6 +157,32 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .liverun .m{color:var(--wink2)}.liverun .ok{color:var(--wgreen)}.liverun .ko{color:#ff5c5c}.liverun .gd{color:var(--wgold)}
 #wPick{max-width:100%}
 .src{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
+/* ---------- themes: Auto follows the system (or the host page); Light / Dark force it; Celeste is a night on the mountain ---------- */
+:root[data-look=light]{color-scheme:light}
+:root[data-look=dark]{color-scheme:dark}
+:root[data-look=celeste]{color-scheme:dark;
+--bg:#160f2e;--panel:#211946;--line:#3a2f66;--ink:#f4effe;--ink2:#b0a6d6;--dot:#7f74ad;
+--gold:#f7c948;--green:#71e3a0;--red:#ff6b8b;--blue:#6ccaff;
+--win:#110b26;--win2:#1a1338;--winline:#3a2f66;--wink:#f4effe;--wink2:#b0a6d6;--wgreen:#71e3a0;--wgold:#f7c948;
+--c1:#6ccaff;--c2:#ff7aa8;--c3:#71e3a0;--c4:#f7c948;--c5:#c08cff;--c6:#ff9f5e;--c7:#5ff0df;--c8:#ff6b8b}
+:root[data-look=celeste] body{background:radial-gradient(1.5px 1.5px at 8% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 17% 30%,#cfc6ff,transparent),radial-gradient(1.5px 1.5px at 26% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 38% 22%,#ffd6ec,transparent),radial-gradient(1.5px 1.5px at 47% 6%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 33%,#cfc6ff,transparent),radial-gradient(1.5px 1.5px at 63% 14%,#fff,transparent),radial-gradient(1.5px 1.5px at 72% 27%,#fff,transparent),radial-gradient(1.5px 1.5px at 81% 9%,#ffd6ec,transparent),radial-gradient(1.5px 1.5px at 90% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 95% 36%,#cfc6ff,transparent),radial-gradient(1.5px 1.5px at 4% 40%,#fff,transparent),radial-gradient(1.5px 1.5px at 33% 45%,#cfc6ff,transparent),radial-gradient(1.5px 1.5px at 68% 48%,#fff,transparent),linear-gradient(#0f0a24,#1d1442 55%,#2e1f55) fixed}
+:root[data-look=celeste] body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:42vh;z-index:-1;pointer-events:none;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320' preserveAspectRatio='xMidYMax slice'><path fill='%23271d50' d='M0 230 L110 175 L220 205 L350 120 L470 180 L600 95 L720 150 L830 48 L960 140 L1080 100 L1210 165 L1330 118 L1440 165 V320 H0Z'/><path fill='%23e8e2ff' fill-opacity='.85' d='M830 48 L803 79 L817 75 L830 86 L843 74 L858 80Z M600 95 L582 115 L594 112 L604 120 L615 111Z M350 120 L334 138 L346 135 L356 142 L366 134Z'/><path fill='%23332863' d='M0 262 L150 196 L270 236 L420 158 L560 226 L700 142 L800 190 L900 132 L1020 214 L1160 166 L1300 224 L1440 192 V320 H0Z'/><path fill='%23f3eefe' fill-opacity='.7' d='M700 142 L684 160 L695 157 L704 165 L714 156Z M900 132 L885 149 L896 146 L905 153 L915 145Z'/><path fill='%233f3177' d='M0 300 L190 246 L340 284 L520 236 L690 292 L870 244 L1050 294 L1230 252 L1440 284 V320 H0Z'/></svg>") bottom center/cover no-repeat}
+:root[data-look=celeste] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(1.6px 1.6px at 20px 30px,#fff,transparent),radial-gradient(1.2px 1.2px at 140px 90px,#e8e2ff,transparent),radial-gradient(2px 2px at 80px 160px,#fff,transparent),radial-gradient(1.3px 1.3px at 190px 200px,#e8e2ff,transparent);
+  background-size:220px 220px;animation:snow 38s linear infinite}
+@keyframes snow{to{background-position:-160px 880px}}
+@media(prefers-reduced-motion:reduce){:root[data-look=celeste] body::before{animation:none}}
+:root[data-look=celeste] header{background:color-mix(in srgb,#0f0a24 72%,transparent);backdrop-filter:blur(6px)}
+:root[data-look=celeste] .card,:root[data-look=celeste] .timer{box-shadow:0 0 0 1px rgb(255 255 255 / .03),0 12px 40px rgb(5 2 20 / .45)}
+:root[data-look=celeste] :is(h2,.brand,.timer .g){font-family:"Pixelify Sans","Chakra Petch",sans-serif;letter-spacing:0}
+/* numbers stay unmistakable: a pixel face whose 5 doesn't look like an S */
+:root[data-look=celeste] :is(h1,.big,.toast b){font-family:VT323,"Chakra Petch",monospace;font-weight:400;letter-spacing:.01em}
+:root[data-look=celeste] h1{font-size:clamp(30px,3.6vw,42px);line-height:1}
+:root[data-look=celeste] .big{font-size:clamp(64px,8vw,88px);line-height:.9}
+:root[data-look=celeste] .big{background-image:linear-gradient(#ffe6f3,#ff8fbe 55%,#b97bff)}
+:root[data-look=celeste] .brand i{background:#ff6b8b;box-shadow:8px 8px 0 -2px #6ccaff}
+#look{max-width:150px}
 @media(max-width:1000px){.hero{grid-template-columns:1fr}.g3{grid-template-columns:1fr}}
 @media(max-width:760px){.g2{grid-template-columns:1fr}.brand{width:100%}}
 @media(max-width:600px){.gap i{display:none}}
@@ -168,6 +195,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
   <div class="hrow">
     <div class="brand"><i></i>Stats LiveSplit <span class="pill" id="pill" hidden><i></i><span id="pillT"></span></span></div>
     <span class="seg" id="view"><button data-v="stats" aria-pressed="true" data-i="vStats"></button><button data-v="cmp" aria-pressed="false" data-i="vCmp"></button><button data-v="wiki" aria-pressed="false" data-i="vWiki"></button></span>
+    <select id="look"><option value="auto" data-i="lookAuto"></option><option value="light" data-i="lookLight"></option><option value="dark" data-i="lookDark"></option><option value="celeste" data-i="lookCeleste"></option></select>
     <span class="seg lang" id="lang"><button data-v="en">EN</button><button data-v="fr">FR</button></span>
     <label class="open" for="file" data-i="open"></label>
     <input type="file" id="file" accept=".lss,.xml" multiple hidden>
@@ -364,6 +392,7 @@ const pl = (n, one, many) => n === 1 ? one : many;
 const I18N = {
   fr: {
     locale: "fr-FR", fileSel: "Fichier de splits", langLabel: "Langue",
+    lookLabel: "Thème", lookAuto: "Thème : auto", lookLight: "Thème : clair", lookDark: "Thème : sombre", lookCeleste: "Thème : Celeste",
     period: "Période", pAll: "Tout", p365: "12 mois", p90: "3 mois", p30: "30 j", p7: "7 j", avgOver: "Moyenne sur", open: "Ouvrir un .lss",
     lgRun: "run finie", lgNewPb: "nouveau PB", lgPbNow: "PB du moment", lgAvg: n => `moyenne sur ${n} runs`,
     clickPoint: "Clique sur un point pour voir le détail de la run.",
@@ -458,6 +487,7 @@ const I18N = {
   },
   en: {
     locale: "en-GB", fileSel: "Splits file", langLabel: "Language",
+    lookLabel: "Theme", lookAuto: "Theme: auto", lookLight: "Theme: light", lookDark: "Theme: dark", lookCeleste: "Theme: Celeste",
     period: "Period", pAll: "All", p365: "12 months", p90: "3 months", p30: "30 d", p7: "7 d", avgOver: "Average of", open: "Open a .lss",
     lgRun: "finished run", lgNewPb: "new PB", lgPbNow: "PB at the time", lgAvg: n => `average of last ${n} runs`,
     clickPoint: "Click a dot to see that run in detail.",
@@ -917,7 +947,7 @@ function renderWiki(){
   const mineOk = R && !R.demo && A && (!cel || isCeleste(R));
   $("#wGame").textContent = d.title;
   $("#wAnyLabel").textContent = hero ? T("wAnyLabel", hero.name) : "";
-  $("#wAny").textContent = hero ? fmt(hero.wr.t, false, 3) : "—";
+  $("#wAny").textContent = hero ? fmt(hero.wr.t, false, 3) : "—"; fitBig();
   $("#wAnyDate").textContent = hero ? fdate(ymd(hero.wr.d)) : "";
   $("#wAnyBy").textContent = hero ? hero.wr.p.join(", ") : "";
   const cmp = mineOk && hero && A.pb != null && pickHero([hero], R.category, null) === hero;
@@ -1213,10 +1243,32 @@ seg("#view", "view", () => { try { history.replaceState(null, "", HASH[S.view] |
 addEventListener("hashchange", () => { S.view = location.hash === "#wiki" ? "wiki" : location.hash === "#compare" ? "cmp" : "stats"; showView(); });
 function setMethod(m){ S.method = m; $("#method").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m)); }
 
+/* ---------- big timers shrink to fit long times (10:03:44.97) in any theme ---------- */
+function fitBig(){
+  for(const e of document.querySelectorAll(".big")){
+    e.style.fontSize = "";
+    if(e.offsetParent && e.scrollWidth > e.clientWidth) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize) * e.clientWidth / e.scrollWidth * .98) + "px";
+  }
+}
+document.fonts?.ready.then(fitBig);
+
+/* ---------- theme ---------- */
+const LOOKS = ["auto", "light", "dark", "celeste"];
+function setLook(v){
+  if(!LOOKS.includes(v)) v = "auto";
+  const r = document.documentElement;
+  if(v === "auto") r.removeAttribute("data-look"); else r.setAttribute("data-look", v);
+  $("#look").value = v;
+  try { localStorage.setItem("lsstats.look", v); } catch(e){}
+  fitBig(); document.fonts?.ready.then(fitBig);
+}
+$("#look").onchange = e => setLook(e.target.value);
+$("#look").value = document.documentElement.getAttribute("data-look") || "auto";
+
 function applyLang(){
   document.documentElement.lang = LANG;
   $("#lang").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === LANG));
-  $("#lang").setAttribute("aria-label", T("langLabel")); $("#fileSel").setAttribute("aria-label", T("fileSel"));
+  $("#lang").setAttribute("aria-label", T("langLabel")); $("#fileSel").setAttribute("aria-label", T("fileSel")); $("#look").setAttribute("aria-label", T("lookLabel"));
   document.querySelectorAll("[data-i]").forEach(el => el.innerHTML = T(el.dataset.i));
   S.files.forEach(f => nameDemo(f.R));
   if(S.note) showNote();
@@ -1396,7 +1448,7 @@ function render(){
   $("#lgAvg").textContent = T("lgAvg", S.win);
   $("#tGame").textContent = gameName(R); $("#tCat").textContent = R.category;
   $("#tAtt").textContent = T("attempts", A.runs.length);
-  $("#tPb").textContent = fmt(A.pb);
+  $("#tPb").textContent = fmt(A.pb); fitBig();
   const pbRun = D.find(r => r.final === A.pb);
   $("#tPbL").textContent = A.pb == null ? T("noFinished") : `${filt ? T("bestOfPeriod") : "PB"}${pbRun?.date ? " · " + fdate(pbRun.date) : ""}`;
   const rows = [[T("sob"), fmt(A.sob), "gd"], [T("timeSave"), A.sob != null && A.pb != null ? fmt(A.pb - A.sob) : "—"],
@@ -1512,8 +1564,8 @@ async function boot(){
   showView();
 }
 boot();
-let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if(S.A && S.view === "stats"){ drawRuns(); drawHist(); drawSeg(); } else if(S.view === "cmp" && S.files.length) renderCmp(); }, 60); });
-ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg")); ro.observe($("#cProg"));
+let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { fitBig(); if(S.A && S.view === "stats"){ drawRuns(); drawHist(); drawSeg(); } else if(S.view === "cmp" && S.files.length) renderCmp(); }, 60); });
+ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg")); ro.observe($("#cProg")); ro.observe($(".timer"));
 }
 </script>
 </body></html>
