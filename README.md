@@ -21,7 +21,9 @@ When a newer version is published, the black window and the page tell you, with 
 
 ## Themes
 
-The menu next to the language picks the look: **auto** (follows your system), **light**, **dark**, or **Celeste**, a night on the mountain with stars, falling snow, strawberry and crystal colours and pixel titles (an original design inspired by the game's mood, with none of its art). Your choice is remembered; the falling snow stops if your system asks for reduced motion.
+The menu next to the language picks the look: **auto** (follows your system), **light**, **dark**, or **Celeste**: a night on the mountain with stars, falling snow and pixel titles, the game's logo and aurora in the header, Madeline at the foot of the timer, strawberries on your PBs, crystal hearts on golds and world records, and a campfire banner on the Celeste wiki. Your choice is remembered; the falling snow stops if your system asks for reduced motion.
+
+The Celeste logo and art belong to the game's creators and are not covered by this project's license; see [assets/celeste](assets/celeste/README.md). This is an unofficial fan tool.
 
 ![Celeste theme](docs/theme-celeste.png)
 
@@ -151,6 +153,8 @@ The exe is rebuilt by GitHub Actions (`.github/workflows/exe.yml`) whenever the 
 | `start.bat` | Windows launcher (with Python installed) |
 | `livesplit_stats.py` | one-off report: summary, dashboard and CSV export |
 | `assets/icon.ico` | exe icon |
+| `assets/celeste/` | art of the Celeste theme (not under the MIT license) |
+| `tools/embed_celeste.py` | embeds that art into the page |
 | `.github/workflows/exe.yml` | tests, builds and publishes StatsLiveSplit.exe |
 | `.github/workflows/tests.yml` | runs the tests on every push |
 | `tests/` | Python tests, browser test, end-to-end live test and the sample `.lss` |
@@ -178,7 +182,9 @@ Quand une nouvelle version sort, la fenêtre noire et la page te le disent, avec
 
 ### Thèmes
 
-Le menu à côté de la langue choisit l'apparence : **auto** (suit ton système), **clair**, **sombre**, ou **Celeste**, une nuit sur la montagne avec des étoiles, de la neige qui tombe, des couleurs fraise et cristal et des titres en pixels (un design original inspiré de l'ambiance du jeu, sans rien reprendre de ses images). Ton choix est retenu ; la neige s'arrête si ton système demande moins d'animations.
+Le menu à côté de la langue choisit l'apparence : **auto** (suit ton système), **clair**, **sombre**, ou **Celeste** : une nuit sur la montagne avec des étoiles, de la neige qui tombe et des titres en pixels, le logo et l'aurore du jeu dans l'en-tête, Madeline au pied du chrono, des fraises sur tes PB, des cœurs de cristal sur les golds et les records, et une bannière au feu de camp dans le wiki Celeste. Ton choix est retenu ; la neige s'arrête si ton système demande moins d'animations.
+
+Le logo et les images de Celeste appartiennent aux créateurs du jeu et ne sont pas couverts par la licence du projet ; voir [assets/celeste](assets/celeste/README.md). C'est un outil de fan, non officiel.
 
 ### Pendant une run
 

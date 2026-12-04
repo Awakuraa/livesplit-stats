@@ -19,3 +19,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+The MIT license above covers this project's own code and documentation only.
+The Celeste logo and game art in assets/celeste/ (also embedded in
+livesplit-stats.html for the optional Celeste theme) belong to the creators of
+Celeste (Maddy Makes Games / Extremely OK Games) and are not licensed under it.
+This is an unofficial fan-made tool, not affiliated with or endorsed by them.

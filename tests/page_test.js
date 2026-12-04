@@ -246,10 +246,22 @@ function makeLss({ game, category, names, runs }){
   check("auto follows the system", [await th.$eval("#look", e => e.value), await th.evaluate(() => getComputedStyle(document.body).backgroundColor)], ["auto", "rgb(10, 12, 15)"]);
   await th.selectOption("#look", "celeste");
   check("celeste theme", [await th.evaluate(() => document.documentElement.dataset.look), await bg()], ["celeste", "#160f2e"]);
+  await th.setInputFiles("#file", { name: "celeste.lss", mimeType: "application/xml", buffer: Buffer.from(makeLss({
+    game: "Celeste", category: "Any%", names: ["A", "B"], runs: [[10, 20], [9, 21], [8, 19]] })) });
+  await th.waitForTimeout(300);
+  check("celeste art: strawberries on PBs, Madeline, heart", await th.evaluate(() => [
+    document.querySelectorAll("#cRuns image").length, document.querySelectorAll("#cRuns image[width='22']").length,
+    getComputedStyle(document.querySelector("#statsView .timer"), "::after").backgroundImage.startsWith('url("data:image/png'),
+    getComputedStyle(document.querySelector(".sobmark"), "::before").backgroundImage.startsWith('url("data:image/png')]), [2, 1, true, true]);  // PBs: 30 then 27 (the second 30 ties)
+  await th.click("#view button[data-v=wiki]");
+  await th.waitForTimeout(300);
+  check("celeste banner in the wiki", await th.evaluate(() => getComputedStyle(document.querySelector(".celbanner")).display), "block");
+  await th.click("#view button[data-v=stats]");
   await th.reload();
   check("theme remembered", [await th.evaluate(() => document.documentElement.dataset.look), await th.$eval("#look", e => e.value)], ["celeste", "celeste"]);
   await th.selectOption("#look", "light");
   check("light forced on a dark system", await th.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(255, 255, 255)");
+  check("no game art outside the Celeste theme", await th.evaluate(() => [document.querySelectorAll("#cRuns image").length, getComputedStyle(document.querySelector(".celbanner")).display]), [0, "none"]);
   await th.selectOption("#look", "auto");
   check("back to auto", await th.evaluate(() => document.documentElement.hasAttribute("data-look")), false);
   await th.close();
