@@ -2,7 +2,7 @@
 
 **English** · [Français](#français)
 
-All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment and where your runs die. The dashboard updates itself after every finished run or reset, shows whether a PB is still possible during a run, compares you with your friends, and a wiki compares you to the speedrun.com world records. Available in English and French. Free and open source ([MIT license](LICENSE)).
+All your LiveSplit runs at a glance: PB, sum of best, average, median, worst runs, consistency, time lost per segment, where your runs die, and a chart of every level with its golds. The dashboard updates itself after every finished run or reset, shows whether a PB is still possible during a run, compares you with your friends, and a wiki compares you to the speedrun.com world records. Available in English and French. Free and open source ([MIT license](LICENSE)).
 
 ![Dashboard preview](docs/preview.png)
 
@@ -21,7 +21,7 @@ When a newer version is published, the black window and the page tell you, with 
 
 ## Themes
 
-The menu next to the language picks the look: **auto** (follows your system), **light**, **dark**, or **Celeste**: a night on the mountain with stars, falling snow and pixel titles, the game's logo and aurora in the header, Madeline at the foot of the timer, strawberries on your PBs, crystal hearts on golds and world records, and a campfire banner on the Celeste wiki. Your choice is remembered; the falling snow stops if your system asks for reduced motion.
+The menu next to the language picks the look: **auto** (follows your system), **light**, **dark**, or **Celeste**: a night on the mountain with stars, falling snow and pixel titles, the game's logo and aurora in the header, Madeline at the foot of the timer, strawberries on your PBs and level golds, crystal hearts on golds and world records, and a campfire banner on the Celeste wiki. Your choice is remembered; the falling snow stops if your system asks for reduced motion.
 
 The Celeste logo and art belong to the game's creators and are not covered by this project's license; see [assets/celeste](assets/celeste/README.md). This is an unofficial fan tool.
 
@@ -34,6 +34,12 @@ While a run is in progress, a strip at the top of the page shows the time, the c
 ## Sessions
 
 **Your sessions** groups attempts that are less than 2 h apart: for each one, the date, length, attempts, finished runs, best and average time, and a ★ when you set a PB.
+
+## Levels
+
+The **Levels** tab gives each level (each segment of your splits) its own chart, like the one for your runs: every try at that level is a dot, your gold at the time steps down in gold each time you beat it, and your rolling average is in blue. Each chart says whether your last tries are faster or slower than your average, how many golds you set and when, and shows your gold, PB split, average, tries and resets there. A table at the top lists every level and jumps to its chart, and the headline names the level where you're improving most. Click a dot from a finished run to open that run. With subsplits, levels are grouped under their section. Period and average window apply here too.
+
+![Levels preview](docs/levels.png)
 
 ## Comparing with friends
 
@@ -137,7 +143,7 @@ node tests/page_test.js
 node tests/live_e2e_test.js
 ```
 
-The first runs the Python tests (stats, live recording against a fake LiveSplit server, game time detection, runs picked up late, other splits, storage errors, duplicate removal, the local web server). The second opens the dashboard in Chromium with [Playwright](https://playwright.dev) and checks the numbers it shows, the cards, hiding runs, subsplits, storage and time zones. The third runs the real live program against a fake LiveSplit and watches the page update. They use `tests/fixtures/sample.lss`, a small file whose results are worked out by hand, and run on GitHub for every push (`.github/workflows/tests.yml`), the Python tests also on Python 3.8.
+The first runs the Python tests (stats, live recording against a fake LiveSplit server, game time detection, runs picked up late, other splits, storage errors, duplicate removal, the local web server). The second opens the dashboard in Chromium with [Playwright](https://playwright.dev) and checks the numbers it shows, the level charts, the cards, hiding runs, subsplits, storage and time zones. The third runs the real live program against a fake LiveSplit and watches the page update. They use `tests/fixtures/sample.lss`, a small file whose results are worked out by hand, and run on GitHub for every push (`.github/workflows/tests.yml`), the Python tests also on Python 3.8.
 
 ## Releasing
 
@@ -165,7 +171,7 @@ The exe is rebuilt by GitHub Actions (`.github/workflows/exe.yml`) whenever the 
 
 ## Français
 
-Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment et endroits où tes runs meurent. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset, te dit pendant une run si un PB est encore possible, te compare à tes potes, et un wiki te compare aux records du monde de speedrun.com. Disponible en français et en anglais. Libre et gratuit ([licence MIT](LICENSE)).
+Toutes tes runs LiveSplit en un coup d'œil : PB, sum of best, moyenne, médiane, pires runs, régularité, temps perdu par segment, endroits où tes runs meurent, et un graphique par niveau avec ses golds. Le tableau de bord se met à jour tout seul à chaque fin de run ou reset, te dit pendant une run si un PB est encore possible, te compare à tes potes, et un wiki te compare aux records du monde de speedrun.com. Disponible en français et en anglais. Libre et gratuit ([licence MIT](LICENSE)).
 
 ### Le plus simple : StatsLiveSplit.exe
 
@@ -182,7 +188,7 @@ Quand une nouvelle version sort, la fenêtre noire et la page te le disent, avec
 
 ### Thèmes
 
-Le menu à côté de la langue choisit l'apparence : **auto** (suit ton système), **clair**, **sombre**, ou **Celeste** : une nuit sur la montagne avec des étoiles, de la neige qui tombe et des titres en pixels, le logo et l'aurore du jeu dans l'en-tête, Madeline au pied du chrono, des fraises sur tes PB, des cœurs de cristal sur les golds et les records, et une bannière au feu de camp dans le wiki Celeste. Ton choix est retenu ; la neige s'arrête si ton système demande moins d'animations.
+Le menu à côté de la langue choisit l'apparence : **auto** (suit ton système), **clair**, **sombre**, ou **Celeste** : une nuit sur la montagne avec des étoiles, de la neige qui tombe et des titres en pixels, le logo et l'aurore du jeu dans l'en-tête, Madeline au pied du chrono, des fraises sur tes PB et les golds de tes niveaux, des cœurs de cristal sur les golds et les records, et une bannière au feu de camp dans le wiki Celeste. Ton choix est retenu ; la neige s'arrête si ton système demande moins d'animations.
 
 Le logo et les images de Celeste appartiennent aux créateurs du jeu et ne sont pas couverts par la licence du projet ; voir [assets/celeste](assets/celeste/README.md). C'est un outil de fan, non officiel.
 
@@ -193,6 +199,10 @@ Pendant une run, un bandeau en haut de la page montre le temps, le split en cour
 ### Sessions
 
 **Tes sessions** regroupe les tentatives à moins de 2 h d'écart : pour chacune, la date, la durée, les tentatives, les runs finies, la meilleure, la moyenne, et une ★ quand tu as battu ton PB.
+
+### Niveaux
+
+L'onglet **Niveaux** donne à chaque niveau (chaque segment de tes splits) son propre graphique, comme celui de tes runs : chaque passage sur ce niveau est un point, ton gold du moment descend en doré à chaque fois que tu le bats, et ta moyenne glissante est en bleu. Chaque graphique dit si tes derniers passages sont plus rapides ou plus lents que ta moyenne, combien de golds tu as battus et quand, et montre ton gold, ton temps dans le PB, ta moyenne, tes passages et tes resets à cet endroit. Un tableau en haut liste tous les niveaux et mène à leur graphique, et le titre nomme le niveau où tu progresses le plus. Clique sur un point d'une run finie pour ouvrir cette run. Avec des subsplits, les niveaux sont regroupés par section. La période et la moyenne choisies s'appliquent ici aussi.
 
 ### Se comparer à ses potes
 

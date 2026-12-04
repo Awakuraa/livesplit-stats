@@ -99,6 +99,37 @@ function makeLss({ game, category, names, runs }){
   await page.click("#unhideBtn");
   check("shown again", [await text("#tAtt"), await text("#tPb")], ["6 attempts", "58.00"]);
 
+  // levels: one chart per segment, its golds as a staircase
+  // Level 1 tries 10 11 9 12 10, Level 2 20 21 19 18, Level 3 30 28 31
+  await page.click("#view button[data-v=lv]");
+  await page.waitForTimeout(200);
+  check("levels view", [await page.evaluate(() => location.hash), await text("#lvHead")], ["#levels", "3 levels, 7 new golds in all"]);
+  check("levels latest gold", (await text("#lvSub")).endsWith("Your latest gold: Level 2, on 11 Jan 2026."), true);
+  check("levels index", await page.$$eval("#lvIndex tbody tr", t => t.map(r => [...r.children].map(c => c.textContent))), [
+    ["Level 1", "9.00", "2", "10 Jan 2026", "10.40", "10.40"], ["Level 2", "18.00", "3", "11 Jan 2026", "19.50", "19.50"], ["Level 3", "28.00", "2", "10 Jan 2026", "29.67", "29.67"]]);
+  check("levels cards", await page.$$eval(".lv .lvsay", p => p.map(x => x.textContent)), ["5 tries, gold 9.00", "4 tries, gold 18.00", "3 tries, gold 28.00"]);
+  check("level since", await page.$eval("#lv-1 .sub", e => e.textContent), "Gold beaten 3 times, last on try #4 (11 Jan 2026). That's your latest try.");
+  check("level chart: golds and tries", await page.$eval("#lv-0 svg", s => [s.querySelectorAll(".pbd").length, s.querySelectorAll(".dot").length, !!s.querySelector(".pb"), !!s.querySelector(".avg")]), [2, 3, true, true]);
+  await page.focus("#lvIndex tbody tr:nth-child(3)");
+  await page.keyboard.press("Enter");
+  check("index row jumps to its chart", await page.evaluate(() => document.activeElement.id), "lv-2");
+  // a dot from a finished run opens that run: Level 3, try 2 is the 58 s PB
+  const box = await page.$eval("#lv-2 svg", s => { const b = s.getBoundingClientRect(); return { x: 58 + (b.width - 72) / 2, y: b.height / 2 }; });
+  await page.click("#lv-2 svg", { position: box });
+  check("dot opens the run", [await page.evaluate(() => location.hash), await page.isVisible("#statsView"), await text("#runH")], ["", true, "58.00 run, your best"]);
+  await page.click("#view button[data-v=lv]");
+  await page.click("#lang button[data-v=fr]");
+  check("levels in french", [await text("#lvHead"), await page.$eval("#lv-1 .sub", e => e.textContent)],
+    ["3 niveaux, 7 nouveaux golds en tout", "Gold battu 3 fois, la dernière fois au passage n°4 (11 janv. 2026). C'est ton dernier passage."]);
+  await page.click("#lang button[data-v=en]");
+  // a gold faster than every try in the file (cleaned history) gets its own dashed line
+  const oldGold = fs.readFileSync(SAMPLE, "utf8").replace("<BestSegmentTime><RealTime>00:00:18.0000000", "<BestSegmentTime><RealTime>00:00:15.0000000");
+  await page.setInputFiles("#file", { name: "oldgold.lss", mimeType: "application/xml", buffer: Buffer.from(oldGold) });
+  await page.waitForTimeout(200);
+  check("older gold line", await page.$eval("#lv-1 svg", s => [...s.querySelectorAll("text.lab")].map(t => t.textContent)), ["gold 15.00", "best 18.00"]);
+  await page.selectOption("#fileSel", "0");
+  await page.click("#view button[data-v=stats]");
+
   // compare with a friend: same file, 3 s faster on two finished runs and a better Level 2 gold
   const friendLss = fs.readFileSync(SAMPLE, "utf8").replace("00:01:00.0000000", "00:00:57.0000000")
     .replace("00:00:58.0000000", "00:00:55.0000000").replace("<BestSegmentTime><RealTime>00:00:18.0000000", "<BestSegmentTime><RealTime>00:00:15.0000000");
@@ -214,6 +245,9 @@ function makeLss({ game, category, names, runs }){
   check("celeste PB compared", (await cel.$eval("#wAnyRows", e => e.textContent)).startsWith("Your PB2:28.00"), true);
   const gold = name => cel.$$eval("#wLevels tbody tr", (rs, n) => rs.find(r => r.cells[0].textContent === n)?.cells[5].textContent, name);
   check("subsplits: best whole chapter", [await gold("Forsaken City"), await gold("Old Site")], ["59.00", "1:29.00"]);  // not 8+20+28
+  await cel.click("#view button[data-v=lv]");
+  check("subsplits: levels grouped by chapter", [await cel.$$eval("#lvList > h2", h => h.map(x => x.textContent)), await cel.$$eval(".lv h2", h => h.map(x => x.textContent))],
+    [["Forsaken City", "Old Site"], ["Start", "Crossing", "Chasm", "Awake", "Mirror"]]);
   await cel.close();
 
   // files are kept in IndexedDB: a file over 5 MB survives a reload, and older localStorage saves move over
@@ -253,6 +287,9 @@ function makeLss({ game, category, names, runs }){
     document.querySelectorAll("#cRuns image").length, document.querySelectorAll("#cRuns image[width='22']").length,
     getComputedStyle(document.querySelector("#statsView .timer"), "::after").backgroundImage.startsWith('url("data:image/png'),
     getComputedStyle(document.querySelector(".sobmark"), "::before").backgroundImage.startsWith('url("data:image/png')]), [2, 1, true, true]);  // PBs: 30 then 27 (the second 30 ties)
+  await th.click("#view button[data-v=lv]");
+  await th.waitForTimeout(200);
+  check("celeste strawberries on level golds", await th.evaluate(() => [document.querySelectorAll("#lvList image").length, document.querySelectorAll("#lvList image[width='22']").length]), [5, 2]);
   await th.click("#view button[data-v=wiki]");
   await th.waitForTimeout(300);
   check("celeste banner in the wiki", await th.evaluate(() => getComputedStyle(document.querySelector(".celbanner")).display), "block");

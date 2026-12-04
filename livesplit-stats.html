@@ -156,6 +156,17 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 .liverun b{font:600 22px "Chakra Petch",sans-serif;font-variant-numeric:tabular-nums}
 .liverun .m{color:var(--wink2)}.liverun .ok{color:var(--wgreen)}.liverun .ko{color:#ff5c5c}.liverun .gd{color:var(--wgold)}
 #wPick{max-width:100%}
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:20px;margin-bottom:20px}
+.lvsec{margin:8px 0 12px}
+.lv{scroll-margin-top:16px}
+.lv:focus{outline:none}
+.lvtop{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lvtop small{color:var(--ink2);font-size:13px;white-space:nowrap}
+.lvsay{margin:6px 0 0;font:600 17px/1.3 "Chakra Petch",sans-serif}
+.lv .stats{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+.lv .stats b{font-size:16px}
+.fig.lvf{min-height:280px}
+#lvIndex td.dn,#lvIndex td.up{font-weight:600}
 .src{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}
 /* ---------- themes: Auto follows the system (or the host page); Light / Dark force it; Celeste is a night on the mountain ---------- */
 :root[data-look=light]{color-scheme:light}
@@ -211,7 +222,7 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
 <header><div class="wrap">
   <div class="hrow">
     <div class="brand"><i></i>Stats LiveSplit <span class="pill" id="pill" hidden><i></i><span id="pillT"></span></span></div>
-    <span class="seg" id="view"><button data-v="stats" aria-pressed="true" data-i="vStats"></button><button data-v="cmp" aria-pressed="false" data-i="vCmp"></button><button data-v="wiki" aria-pressed="false" data-i="vWiki"></button></span>
+    <span class="seg" id="view"><button data-v="stats" aria-pressed="true" data-i="vStats"></button><button data-v="lv" aria-pressed="false" data-i="vLv"></button><button data-v="cmp" aria-pressed="false" data-i="vCmp"></button><button data-v="wiki" aria-pressed="false" data-i="vWiki"></button></span>
     <select id="look"><option value="auto" data-i="lookAuto"></option><option value="light" data-i="lookLight"></option><option value="dark" data-i="lookDark"></option><option value="celeste" data-i="lookCeleste"></option></select>
     <span class="seg lang" id="lang"><button data-v="en">EN</button><button data-v="fr">FR</button></span>
     <label class="open" for="file" data-i="open"></label>
@@ -302,6 +313,15 @@ label.btn{display:inline-flex;align-items:center;cursor:pointer}
       <div class="scroll"><table id="rank"></table></div>
     </section>
   </div>
+  </div>
+
+  <div id="lvView" hidden>
+  <section class="card" style="margin:20px 0">
+    <h1 id="lvHead"></h1>
+    <p class="sub" id="lvSub"></p>
+    <div class="scroll" style="margin-top:12px"><table id="lvIndex"></table></div>
+  </section>
+  <div id="lvList"></div>
   </div>
 
   <div id="cmpView" hidden>
@@ -428,7 +448,7 @@ const I18N = {
     headFaster: (n, d) => `Tes ${n} dernières runs sont ${d} plus rapides que ta moyenne`,
     headSlower: (n, d) => `Tes ${n} dernières runs sont ${d} plus lentes que ta moyenne`,
     headCount: (n, pb) => `${n} ${pl(n, "run finie", "runs finies")}, meilleure en ${pb}`,
-    subPb: (pbs, filt, n, date, since) => `PB battu ${pbs} fois${filt ? " sur la période" : ""}, la dernière fois à la run finie n°${n}${date ? ` (${date})` : ""}. ${since} ${pl(since, "run finie", "runs finies")} depuis.`,
+    subPb: (pbs, filt, n, date, since) => `PB battu ${pbs} fois${filt ? " sur la période" : ""}, la dernière fois à la run finie n°${n}${date ? ` (${date})` : ""}. ${since ? `${since} ${pl(since, "run finie", "runs finies")} depuis.` : "C'est ta dernière run finie."}`,
     resTop: name => `Tes runs meurent surtout dans ${name}`, splTop: name => `${name} est le segment où tu perds le plus`,
     thSeg: "Segment", thAvg: "Moyenne", thLoss: "Perte moy.", thTime: "Temps", total: "Total",
     segH: (name, l) => `${name} : ${l} perdues en moyenne sur ton gold`, worst: "Pire", passes: "Passages", resetsHere: "Resets ici",
@@ -453,6 +473,21 @@ const I18N = {
     toastDone: (t, pb, d) => `Run finie en ${t}${pb ? " · nouveau PB" : ""}${d ? ` · ${d} sur ta moyenne` : ""}`, toastReset: s => `Reset pendant ${s}`,
     keepFail: "Ce navigateur n'a pas pu garder tes fichiers (trop gros, ou stockage bloqué) : il faudra les rouvrir la prochaine fois.",
     errNotLss: "ce fichier n'est pas un .lss de LiveSplit", errNoSeg: "aucun segment dans ce fichier", unknownGame: "Jeu inconnu",
+    vLv: "Niveaux",
+    lvHeadBest: (name, n, d) => `C'est sur ${name} que tu progresses le plus : tes ${n} derniers passages sont ${d} plus rapides que ta moyenne`,
+    lvHeadCount: (n, g) => `${n} ${pl(n, "niveau", "niveaux")}, ${g} ${pl(g, "nouveau gold", "nouveaux golds")} en tout`,
+    lvHeadNone: "Pas encore de passage sur cette période",
+    lvSub: n => `Un graphique par niveau : chaque point est un passage, en doré ton gold du moment, en bleu ta moyenne sur ${n} passages. Clique sur un niveau pour aller à son graphique.`,
+    lvLast: (name, date) => ` Ton dernier gold : ${name}${date ? `, le ${date}` : ""}.`,
+    thGolds: "Golds", thLastGold: "Dernier gold", thLastN: n => `${n} derniers`,
+    lvFaster: (n, d) => `Tes ${n} derniers passages sont ${d} plus rapides que ta moyenne`,
+    lvSlower: (n, d) => `Tes ${n} derniers passages sont ${d} plus lents que ta moyenne`,
+    lvCount: (n, g) => `${n} ${pl(n, "passage", "passages")}, gold en ${g}`, lvNone: "Aucun passage sur cette période",
+    lvSubG: (g, filt, k, date, since) => `Gold battu ${g} fois${filt ? " sur la période" : ""}, la dernière fois au passage n°${k}${date ? ` (${date})` : ""}. ${since ? `${since} ${pl(since, "passage", "passages")} depuis.` : "C'est ton dernier passage."}`,
+    lgTry: "passage", lvTries: "Passages", lgNewGold: "nouveau gold", lgGoldNow: "gold du moment", lgTryAvg: n => `moyenne sur ${n} passages`, 
+    lvBest: "meilleur", lvClick: "Clique sur un point d'une run finie pour voir cette run en détail.",
+    tipLv: (k, id, d, gAt, roll) => `passage n°${k} · tentative ${id}<br>${d} sur ton meilleur<br><span class="mut">gold du moment ${gAt} · moyenne ${roll}</span>`,
+    tipLvRun: t => `run finie en ${t} · clique pour la voir`,
     vStats: "Mes stats", resetBtn: "Vider les stats", cancel: "Annuler",
     m1H: "Vider toutes les stats ?", m1P: g => `Les stats de <b>${g}</b> repartent de zéro : runs, PB, golds, moyennes et resets. Ton fichier .lss n'est pas modifié : tu pourras restaurer l'historique.`, m1Yes: "Continuer",
     m2H: "Dernière vérification", m2P: "Tape <b>RESET</b> pour confirmer.", m2Yes: "Tout vider",
@@ -523,7 +558,7 @@ const I18N = {
     headFaster: (n, d) => `Your last ${n} runs are ${d} faster than your average`,
     headSlower: (n, d) => `Your last ${n} runs are ${d} slower than your average`,
     headCount: (n, pb) => `${n} finished ${pl(n, "run", "runs")}, best ${pb}`,
-    subPb: (pbs, filt, n, date, since) => `PB beaten ${pbs} ${pl(pbs, "time", "times")}${filt ? " in this period" : ""}, last at finished run #${n}${date ? ` (${date})` : ""}. ${since} finished ${pl(since, "run", "runs")} since.`,
+    subPb: (pbs, filt, n, date, since) => `PB beaten ${pbs} ${pl(pbs, "time", "times")}${filt ? " in this period" : ""}, last at finished run #${n}${date ? ` (${date})` : ""}. ${since ? `${since} finished ${pl(since, "run", "runs")} since.` : "That's your latest finished run."}`,
     resTop: name => `Most of your runs die in ${name}`, splTop: name => `${name} is where you lose the most time`,
     thSeg: "Segment", thAvg: "Average", thLoss: "Avg. loss", thTime: "Time", total: "Total",
     segH: (name, l) => `${name}: ${l} lost on average vs your gold`, worst: "Worst", passes: "Attempts", resetsHere: "Resets here",
@@ -548,6 +583,21 @@ const I18N = {
     toastDone: (t, pb, d) => `Run finished in ${t}${pb ? " · new PB" : ""}${d ? ` · ${d} vs your average` : ""}`, toastReset: s => `Reset in ${s}`,
     keepFail: "This browser couldn't keep your files (too big, or storage blocked): you'll need to open them again next time.",
     errNotLss: "this is not a LiveSplit .lss file", errNoSeg: "no segments in this file", unknownGame: "Unknown game",
+    vLv: "Levels",
+    lvHeadBest: (name, n, d) => `You're improving most on ${name}: your last ${n} tries are ${d} faster than your average`,
+    lvHeadCount: (n, g) => `${n} ${pl(n, "level", "levels")}, ${g} new ${pl(g, "gold", "golds")} in all`,
+    lvHeadNone: "No tries at any level in this period yet",
+    lvSub: n => `One chart per level: each dot is a try, gold is your gold at the time, blue your average over ${n} tries. Click a level to jump to its chart.`,
+    lvLast: (name, date) => ` Your latest gold: ${name}${date ? `, on ${date}` : ""}.`,
+    thGolds: "Golds", thLastGold: "Last gold", thLastN: n => `Last ${n}`,
+    lvFaster: (n, d) => `Your last ${n} tries are ${d} faster than your average`,
+    lvSlower: (n, d) => `Your last ${n} tries are ${d} slower than your average`,
+    lvCount: (n, g) => `${n} ${pl(n, "try", "tries")}, gold ${g}`, lvNone: "No tries in this period",
+    lvSubG: (g, filt, k, date, since) => `Gold beaten ${g} ${pl(g, "time", "times")}${filt ? " in this period" : ""}, last on try #${k}${date ? ` (${date})` : ""}. ${since ? `${since} ${pl(since, "try", "tries")} since.` : "That's your latest try."}`,
+    lgTry: "try", lvTries: "Tries", lgNewGold: "new gold", lgGoldNow: "gold at the time", lgTryAvg: n => `average of ${n} tries`, 
+    lvBest: "best", lvClick: "Click a dot from a finished run to see that run in detail.",
+    tipLv: (k, id, d, gAt, roll) => `try #${k} · attempt ${id}<br>${d} vs your best<br><span class="mut">gold at the time ${gAt} · average ${roll}</span>`,
+    tipLvRun: t => `finished run ${t} · click to see it`,
     vStats: "My stats", resetBtn: "Clear stats", cancel: "Cancel",
     m1H: "Clear all stats?", m1P: g => `Stats for <b>${g}</b> start from zero: runs, PB, golds, averages and resets. Your .lss file is not changed: you can restore the history.`, m1Yes: "Continue",
     m2H: "Last check", m2P: "Type <b>RESET</b> to confirm.", m2Yes: "Clear everything",
@@ -732,7 +782,9 @@ async function kept(key, legacy){
 }
 
 /* ---------- state ---------- */
-const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null, note:null, status:undefined, view: location.hash === "#wiki" ? "wiki" : location.hash === "#compare" ? "cmp" : "stats", cmode: "gold"};
+const HASH = {lv: "#levels", wiki: "#wiki", cmp: "#compare"};
+const viewOf = h => Object.keys(HASH).find(k => HASH[k] === h) || "stats";
+const S = {files:[], cur:0, method:"real", period:"all", win:10, sel:null, seg:null, rank:"best", A:null, LV:null, note:null, status:undefined, view: viewOf(location.hash), cmode: "gold"};
 function seg(id, key, cb){
   $(id).addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return;
     $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -1251,15 +1303,14 @@ function liveRun(st){
 }
 function updNote(st){ const u = st?.update, n = $("#updNote"); n.hidden = !(u && safeUrl(u.url)); if(!n.hidden) n.innerHTML = T("upd", esc(u.version), esc(u.url)); }
 
-const HASH = {wiki: "#wiki", cmp: "#compare"};
 function showView(){
-  $("#statsView").hidden = S.view !== "stats"; $("#cmpView").hidden = S.view !== "cmp"; $("#wikiView").hidden = S.view !== "wiki";
-  document.body.classList.toggle("wiki", S.view !== "stats");
+  $("#statsView").hidden = S.view !== "stats"; $("#lvView").hidden = S.view !== "lv"; $("#cmpView").hidden = S.view !== "cmp"; $("#wikiView").hidden = S.view !== "wiki";
+  document.body.classList.toggle("wiki", S.view === "cmp" || S.view === "wiki");  // period and average stay for stats and levels
   $("#view").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.view));
   if(S.files.length) render();
 }
 seg("#view", "view", () => { try { history.replaceState(null, "", HASH[S.view] || location.pathname + location.search); } catch(e){} showView(); });
-addEventListener("hashchange", () => { S.view = location.hash === "#wiki" ? "wiki" : location.hash === "#compare" ? "cmp" : "stats"; showView(); });
+addEventListener("hashchange", () => { S.view = viewOf(location.hash); showView(); });
 function setMethod(m){ S.method = m; $("#method").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === m)); }
 
 // a Celeste theme image as a URL usable in SVG (null outside that theme)
@@ -1288,6 +1339,7 @@ function setLook(v){
   try { localStorage.setItem("lsstats.look", v); } catch(e){}
   fitBig(); document.fonts?.ready.then(fitBig);
   if(S.A && S.view === "stats") drawRuns();  // PB markers change with the theme
+  if(S.A && S.view === "lv") redrawLevels(true);
 }
 $("#look").onchange = e => setLook(e.target.value);
 $("#look").value = document.documentElement.getAttribute("data-look") || "auto";
@@ -1512,6 +1564,7 @@ function render(){
   renderSessions(A);
   if(S.view === "wiki"){ renderWiki(); return; }
   if(S.view === "cmp"){ renderCmp(); return; }
+  if(S.view === "lv"){ renderLevels(R); return; }
   drawRuns(); drawHist(); renderSeg(); renderRun(); renderRank();
 }
 
@@ -1544,6 +1597,108 @@ function renderRank(){
     S.sel = +tr.dataset.id; drawRuns(); renderRun(); renderRank();
     $(`#rank tr[data-id="${S.sel}"]`)?.focus();  // keep the keyboard where it was
   }));
+}
+
+/* ---------- levels: one chart per segment, its golds as a staircase ---------- */
+// every try at each segment in order, with the gold at the time and a rolling average
+function levelsOf(A){
+  const runs = new Map(A.runs.map(r => [r.id, r]));
+  return A.segs.map(s => {
+    let best = Infinity, golds = 0; const acc = [];
+    const P = s.pts.map((p, j) => {
+      const r = runs.get(p.id), isG = p.v < best; if(isG){ best = p.v; golds++; }
+      acc.push(p.v); if(acc.length > S.win) acc.shift();
+      return {id: p.id, v: p.v, k: j + 1, date: r?.date || null, isG, gAt: best, roll: mean(acc), run: r?.done ? r.final : null};
+    });
+    const n = P.length;
+    return {...s, label: s.name.replace(/^-/, "").replace(/^\{.+?\}\s*/, "") || s.name, P, golds, best: n ? best : null,
+            lastG: [...P].reverse().find(p => p.isG) || null, last: n ? mean(P.slice(-S.win).map(p => p.v)) : null};
+  });
+}
+// visible charts are drawn now, the others when they scroll into view
+const lvSeen = new Set(), lvSize = svg => svg.clientWidth + "x" + svg.clientHeight;
+const lvIO = new IntersectionObserver(es => es.forEach(e => {
+  if(e.isIntersecting){ lvSeen.add(e.target); if(e.target.dataset.w !== lvSize(e.target)) drawLevel(e.target); } else lvSeen.delete(e.target);
+}), {rootMargin: "400px 0px"});
+// after a resize (or a theme change: force) redraw what is on screen, the rest on its way in
+function redrawLevels(force){
+  document.querySelectorAll("#lvList svg").forEach(svg => { if(force) svg.dataset.w = ""; if(lvSeen.has(svg) && svg.dataset.w !== lvSize(svg)) drawLevel(svg); });
+}
+function renderLevels(R){
+  const A = S.A, L = S.LV = levelsOf(A), filt = S.period !== "all", any = L.some(l => l.P.length);
+  // headline: the level where the last tries beat the average by the most
+  const ok = L.filter(l => l.P.length >= S.win * 2), top = ok.reduce((b, l) => !b || l.last - l.mean < b.last - b.mean ? l : b, null);
+  $("#lvHead").textContent = top && top.last < top.mean ? T("lvHeadBest", top.label, S.win, fs(top.mean - top.last))
+    : any ? T("lvHeadCount", L.length, L.reduce((a, l) => a + l.golds, 0)) : T("lvHeadNone");
+  const latest = L.filter(l => l.lastG).reduce((b, l) => !b || l.lastG.id > b.lastG.id ? l : b, null);
+  $("#lvSub").textContent = T("lvSub", S.win) + (latest ? T("lvLast", latest.label, latest.lastG.date ? fdate(latest.lastG.date) : "") : "");
+  $("#lvIndex").innerHTML = `<thead><tr><th>${T("thLevel")}</th><th>Gold</th><th>${T("thGolds")}</th><th class="hm">${T("thLastGold")}</th><th class="hm">${T("thAvg")}</th><th>${T("thLastN", S.win)}</th></tr></thead><tbody>` +
+    L.map(l => { const d = l.P.length >= S.win * 2 ? l.last - l.mean : null;
+      return `<tr data-k="${l.i}"><td>${esc(l.label)}</td><td class="gd">${fmt(l.gold)}</td><td>${l.golds}</td><td class="hm mut">${l.lastG ? (l.lastG.date ? fdate(l.lastG.date) : "#" + l.lastG.k) : "—"}</td>` +
+        `<td class="hm">${fmt(l.mean)}</td><td class="${d == null ? "mut" : d <= 0 ? "dn" : "up"}">${d == null ? fmt(l.last) : fmt(d, true)}</td></tr>`; }).join("") + "</tbody>";
+  $("#lvIndex").querySelectorAll("tbody tr").forEach(tr => clickable(tr, () => { const c = $("#lv-" + tr.dataset.k); c.scrollIntoView({block: "start"}); c.focus({preventScroll: true}); }));
+
+  // subsplits: one heading per section
+  const secs = sections(R, S.method), grouped = secs.some(x => x.idx.length > 1);
+  const card = l => {
+    const n = l.P.length, d = n >= S.win * 2 ? l.last - l.mean : null;
+    const say = !n ? T("lvNone") : d == null ? T("lvCount", n, fmt(l.best)) : d <= 0 ? T("lvFaster", S.win, fs(-d)) : T("lvSlower", S.win, fs(d));
+    const st = [["Gold", fmt(l.gold)], ["PB", fmt(l.pbSeg)], [T("mean"), fmt(l.mean)], [T("thLastN", S.win), fmt(l.last)], [T("lvTries"), n], ["Resets", `${l.resets} · ${l.rate.toFixed(0)} %`]];
+    return `<section class="card lv" id="lv-${l.i}" tabindex="-1"><div class="lvtop"><h2>${esc(l.label)}</h2><small>${l.i + 1} / ${L.length}</small></div>` +
+      `<p class="lvsay ${d == null ? "" : d <= 0 ? "dn" : "up"}">${esc(say)}</p>` +
+      (l.lastG ? `<p class="sub">${esc(T("lvSubG", l.golds, filt, l.lastG.k, l.lastG.date ? fdate(l.lastG.date) : "", n - l.lastG.k))}</p>` : "") +
+      `<div class="stats">${st.map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join("")}</div>` +
+      `<div class="legend"><span><i class="d" style="background:var(--dot)"></i>${T("lgTry")}</span><span><i class="d lgpb" style="background:var(--gold)"></i>${T("lgNewGold")}</span><span><i style="background:var(--gold)"></i>${T("lgGoldNow")}</span><span><i style="background:var(--blue)"></i>${T("lgTryAvg", S.win)}</span></div>` +
+      `<div class="fig lvf"><svg data-k="${l.i}"></svg></div>` + (n && L[l.i].P.some(p => p.run != null) ? `<p class="sub">${T("lvClick")}</p>` : "") + `</section>`;
+  };
+  const grid = idx => `<div class="lvgrid">${idx.map(i => card(L[i])).join("")}</div>`;
+  lvIO.disconnect(); lvSeen.clear();
+  const list = $("#lvList");
+  list.innerHTML = grouped ? secs.map(x => `<h2 class="lvsec">${esc(x.name)}</h2>` + grid(x.idx)).join("") : grid(L.map(l => l.i));
+  const vh = innerHeight;
+  list.querySelectorAll("svg").forEach(svg => {
+    const b = svg.getBoundingClientRect();
+    if(b.bottom > -400 && b.top < vh + 400){ lvSeen.add(svg); drawLevel(svg); }
+    lvIO.observe(svg);
+  });
+}
+function drawLevel(svg){
+  const l = S.LV?.[+svg.dataset.k], W = svg.clientWidth, H = svg.clientHeight;
+  if(!l || !W) return;
+  svg.dataset.w = lvSize(svg);
+  const P = l.P, n = P.length;
+  if(!n){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">${T("noSegTimes")}</text>`; svg.onpointermove = svg.onclick = null; return; }
+  const m = {l:58, r:14, t:14, b:30}, iw = W-m.l-m.r, ih = H-m.t-m.b, vals = P.map(p => p.v);
+  // the file's gold can be faster than every try shown (period, cleaned history): then it gets its own dashed line
+  const fileG = l.gold != null && l.gold < l.best - .005 ? l.gold : null;
+  let lo = Math.min(l.best, fileG ?? Infinity), hi = Math.max(pct(vals, 97), l.best + .5); const pad = (hi-lo)*.06 || 1; lo -= pad; hi += pad;
+  const X = i => m.l + (n > 1 ? i/(n-1) : .5)*iw, Y = v => m.t + (hi-Math.min(v, hi))/(hi-lo)*ih;
+  const {ticks, st} = timeTicks(lo, hi, ih);
+  let g = ticks.map(v => `<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${fmtAx(v, st)}</text>`).join("");
+  g += intTicks(n, iw).map(k => `<text x="${X(k-1)}" y="${H-8}" text-anchor="middle">${k}</text>`).join("");
+  let stair = `M${X(0)},${Y(P[0].gAt)}`; P.forEach((p, i) => { if(i) stair += `H${X(i)}V${Y(p.gAt)}`; }); stair += `H${X(n-1)}`;
+  const avg = P.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.roll).toFixed(1)}`).join("");
+  const rr = n > 400 ? 2.2 : n > 150 ? 3 : 3.6;
+  const dots = P.map((p, i) => p.isG ? "" : `<circle class="dot" cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${rr}"${p.v > hi ? ' style="fill:var(--red)"' : ""}/>`).join("");
+  const berry = celArt("--cel-berry");
+  // the current gold gets a big strawberry, earlier ones a small one
+  const golds = P.map((p, i) => { if(!p.isG) return ""; if(!berry) return `<circle class="pbd" cx="${X(i)}" cy="${Y(p.v)}" r="${rr+2}"/>`;
+    const k = p.v === l.best ? 2 : 1;
+    return `<image href="${berry}" x="${X(i) - 5.5 * k}" y="${Y(p.v) - 7 * k}" width="${11 * k}" height="${14 * k}" style="image-rendering:pixelated"/>`; }).join("");
+  const fl = fileG != null ? `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(fileG)}" y2="${Y(fileG)}" style="stroke:var(--gold);stroke-width:1.5;stroke-dasharray:5 4"/><text class="lab" x="${m.l+6}" y="${Y(fileG)-7}">gold ${fmt(fileG)}</text>` : "";
+  svg.innerHTML = g + dots + `<path class="avg" d="${avg}"/><path class="pb" d="${stair}"/>` + fl + golds +
+    `<text class="lab" x="${W-m.r}" y="${Y(l.best)+18}" text-anchor="end">${fileG != null ? T("lvBest") : "gold"} ${fmt(l.best)}</text><g class="hov"></g>`;
+  const hov = svg.querySelector(".hov");
+  const near = e => { const b = svg.getBoundingClientRect(); return Math.max(0, Math.min(n-1, Math.round(n > 1 ? (e.clientX-b.left-m.l)/iw*(n-1) : 0))); };
+  svg.onpointermove = e => { const i = near(e), p = P[i];
+    hov.innerHTML = `<line class="cross" x1="${X(i)}" x2="${X(i)}" y1="${m.t}" y2="${H-m.b}"/><circle class="ring" cx="${X(i)}" cy="${Y(p.v)}" r="${rr+4}"/>`;
+    showTip(`<b>${fmt(p.v)}</b> ${p.isG ? `<span class="gd">${T("lgNewGold")}</span>` : ""}<br>${T("tipLv", p.k, p.id, fmt(p.v - l.best, true), fmt(p.gAt), fmt(p.roll))}` +
+      (p.run != null ? `<br>${T("tipLvRun", fmt(p.run))}` : "") + `<br><span class="mut">${fdt(p.date)}</span>`, e.clientX, e.clientY); };
+  svg.onpointerleave = () => { hov.innerHTML = ""; hideTip(); };
+  svg.onclick = e => { const p = P[near(e)]; if(p.run == null) return;
+    // a finished run: open it in "My stats"
+    hideTip(); S.sel = p.id; S.view = "stats"; try { history.replaceState(null, "", location.pathname + location.search); } catch(err){}
+    showView(); $("#runT").closest("section").scrollIntoView({block: "center"}); };
 }
 
 /* ---------- files ---------- */
@@ -1595,8 +1750,8 @@ async function boot(){
   showView();
 }
 boot();
-let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { fitBig(); if(S.A && S.view === "stats"){ drawRuns(); drawHist(); drawSeg(); } else if(S.view === "cmp" && S.files.length) renderCmp(); }, 60); });
-ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg")); ro.observe($("#cProg")); ro.observe($(".timer"));
+let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { fitBig(); if(S.A && S.view === "stats"){ drawRuns(); drawHist(); drawSeg(); } else if(S.A && S.view === "lv") redrawLevels(); else if(S.view === "cmp" && S.files.length) renderCmp(); }, 60); });
+ro.observe($("#cRuns")); ro.observe($("#cHist")); ro.observe($("#cSeg")); ro.observe($("#cProg")); ro.observe($(".timer")); ro.observe($("#lvList"));
 }
 </script>
 </body></html>
